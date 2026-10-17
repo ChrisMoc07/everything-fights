@@ -3,6 +3,8 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import type { Db } from "../db/db.js";
 import type { CommandResult, EngineEvent, RejectCode, Trade } from "../engine/index.js";
 import { authenticate, createSession, isValidPlayerId, revokeSession } from "../service/auth.js";
+import { type Catalog, marketFor } from "../catalog.js";
+import { ClaimLedger, utcDay } from "../service/claims.js";
 import type { Exchange } from "../service/exchange.js";
 
 export interface AppOptions {
@@ -14,6 +16,12 @@ export interface AppOptions {
   adminKey?: string;
   /** Coins every new player starts with. */
   starterCoins?: number;
+  /** Fighter catalog; enables scan claims. */
+  catalog?: Catalog;
+  /** Scan claims per player per UTC day (loaded from the command log). */
+  claims?: ClaimLedger;
+  /** Clock, injectable for tests. */
+  now?: () => Date;
   logger?: boolean;
 }
 
@@ -27,6 +35,7 @@ const STATUS: Partial<Record<RejectCode, number>> = {
   DUPLICATE_REWARD: 409,
   REQUEST_KEY_REUSED: 422,
 };
+const EXTRA_STATUS: Record<string, number> = { SCAN_LIMIT_REACHED: 429, UNKNOWN_FIGHTER: 400 };
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -61,7 +70,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
       const { ok: _ok, replayed: _r, ...body } = r;
       return reply.code(okStatus).send(body);
     }
-    return reply.code(STATUS[r.code] ?? 400).send({ error: r.code });
+    return reply.code(STATUS[r.code] ?? EXTRA_STATUS[r.code] ?? 400).send({ error: r.code });
   };
 
   app.get("/healthz", async () => ({ ok: true }));
@@ -192,6 +201,76 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     });
     return send(reply, r);
   });
+
+  // ------------------------------------------------------------------ scan claims
+
+  if (opts.catalog && opts.claims) {
+    const catalog = opts.catalog;
+    const ledger = opts.claims;
+    const now = opts.now ?? (() => new Date());
+
+    /**
+     * Turns a scan into one tradable unit. The claim id doubles as the idempotency key, so a
+     * retried claim can never mint twice. The daily allowance is enforced here, on the server.
+     */
+    app.post<{ Body: { fighterType: string; claimId: string } }>(
+      "/v1/claims/scan",
+      {
+        preHandler: requireAuth,
+        schema: {
+          body: {
+            type: "object",
+            required: ["fighterType", "claimId"],
+            additionalProperties: false,
+            properties: {
+              fighterType: { type: "string", maxLength: 64 },
+              claimId: { type: "string", minLength: 8, maxLength: 100 },
+            },
+          },
+        },
+      },
+      async (req, reply) => {
+        const player = req.accountId;
+        const market = marketFor(catalog, req.body.fighterType);
+        if (!market) return reply.code(400).send({ error: "UNKNOWN_FIGHTER" });
+        const day = utcDay(now());
+        let reserved = false;
+        let r;
+        try {
+          r = await exchange.execute(
+            {
+              type: "issueUnits",
+              accountId: player,
+              requestKey: `claim:${req.body.claimId}`,
+              market,
+              quantity: 1,
+              rewardRef: `scan:${player}:${req.body.claimId}`,
+            },
+            () => {
+              if (ledger.left(player, day) <= 0) return "SCAN_LIMIT_REACHED";
+              ledger.record(player, day);
+              reserved = true;
+              return null;
+            },
+          );
+        } catch (err) {
+          if (reserved) ledger.release(player, day);
+          throw err;
+        }
+        if (reserved && !r.ok) ledger.release(player, day);
+        if (!r.ok) return send(reply, r);
+        if (r.replayed) reply.header("idempotent-replayed", "true");
+        return reply.code(201).send({ seq: r.seq, market, claimsLeftToday: ledger.left(player, day) });
+      },
+    );
+
+    app.get("/v1/me/claims", { preHandler: requireAuth }, async (req) => ({
+      perDay: ledger.perDay,
+      leftToday: ledger.left(req.accountId, utcDay(now())),
+    }));
+
+    app.get("/v1/catalog", async () => ({ version: catalog.version, gameplayVersion: catalog.gameplayVersion, types: catalog.types.length }));
+  }
 
   // ------------------------------------------------------------------ public market data
 

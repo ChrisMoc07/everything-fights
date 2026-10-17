@@ -40,8 +40,19 @@ export class Exchange {
     return this.engine;
   }
 
-  execute(cmd: Command): Promise<CommandResult> {
-    const run = this.queue.then(() => this.apply(cmd));
+  /**
+   * Applies a command. `precheck` (optional) runs inside the same queue, right before the command,
+   * and can refuse it with a code; it is skipped for retries of an already-recorded request, so a
+   * retry always gets its original answer. Refusals from `precheck` are not recorded.
+   */
+  execute(cmd: Command, precheck?: () => string | null): Promise<CommandResult> {
+    const run = this.queue.then(() => {
+      if (precheck && !this.engine.hasRequest(cmd.accountId, cmd.requestKey)) {
+        const code = precheck();
+        if (code) return { ok: false, code } as CommandResult;
+      }
+      return this.apply(cmd);
+    });
     this.queue = run.catch(() => {});
     return run;
   }

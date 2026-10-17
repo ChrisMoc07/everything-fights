@@ -4,8 +4,9 @@ A Swift iPhone game that turns photographed objects into collectible fighters, w
 player exchange for trading standardized fighter units, and a market simulator for
 studying liquidity and market-making strategies.
 
-**Status:** the exchange engine, its spec, the Postgres schema, the HTTP service (69 tests) and
-the market simulator with its first study (19 tests) are built. The iOS app is next.
+**Status:** exchange engine, Postgres schema and HTTP service (80 tests); market simulator and its
+first study (19 tests); iPhone app with a fully tested Swift core (45 tests, including an
+end-to-end run against the real server). CI runs everything, including the iOS build, on every push.
 
 ## Repo layout
 
@@ -23,6 +24,10 @@ server/                      TypeScript exchange
   src/sim/bridge.ts          the engine over stdin/stdout, for the simulator
 sim/                         Python market simulator + market-maker study (see sim/README.md)
 docs/sim-protocol.md         the study's question, model, metrics and pre-registered protocol
+catalog/catalog.json         the 30 fighter types; one file shared by the server and the app
+ios/EverythingFightsKit/     Swift package: all game logic, API client, offline sync (see ios/README.md)
+ios/App/                     SwiftUI app: camera, Apple Vision, on-device language model, screens
+.github/workflows/ci.yml     server, simulator, Swift core on Linux, iOS app on macOS
 ios/                         (next) SwiftUI app
 ```
 
@@ -31,7 +36,7 @@ ios/                         (next) SwiftUI app
 ```bash
 cd server
 npm install
-npm test             # 69 tests
+npm test             # 80 tests
 npm run typecheck
 ```
 
@@ -65,6 +70,8 @@ Set `DATABASE_URL=postgres://...` to use a real Postgres server instead.
 | POST | `/v1/orders` | token + `Idempotency-Key` | Limit order `{market, side, price, quantity}` |
 | DELETE | `/v1/orders/:id` | token + `Idempotency-Key` | Cancel the unfilled remainder |
 | GET | `/v1/markets/:market` | none | Price levels and recent trades (anonymous) |
+| POST | `/v1/claims/scan` | token | Turn a scan into one tradable unit `{fighterType, claimId}`; daily limit enforced here |
+| GET | `/v1/me/claims` | token | Scan claims left today |
 | POST | `/v1/admin/issue` | `x-admin-key` | Server-side issuance of coins or units |
 
 A retried request with the same `Idempotency-Key` returns the original result with the
@@ -116,7 +123,7 @@ the account from the request body is already blocked by strict input validation.
 
 ## Next
 
-1. SwiftUI app: scan → classify → reveal → collection book.
+1. Run the app on a real iPhone (needs a Mac; see ios/README.md).
 2. Real sign-in (Sign in with Apple) to replace dev login.
 3. Load test the sequencer and record where it saturates.
 4. Request-log retention policy.

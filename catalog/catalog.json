@@ -1,0 +1,663 @@
+{
+  "version": 1,
+  "gameplayVersion": 1,
+  "note": "Single source of truth for fighter types. Shared by the server and the iOS app. Rarity is a collection label; every archetype has the same stat budget (hp/10 + attack + defense + speed = 100).",
+  "tiers": {
+    "common": {
+      "discovery": 0.5,
+      "glow": null,
+      "symbol": "circle",
+      "order": 0
+    },
+    "uncommon": {
+      "discovery": 0.25,
+      "glow": "#2FB86A",
+      "symbol": "diamond",
+      "order": 1
+    },
+    "rare": {
+      "discovery": 0.15,
+      "glow": "#2A78D6",
+      "symbol": "star",
+      "order": 2
+    },
+    "epic": {
+      "discovery": 0.08,
+      "glow": "#8A5CF6",
+      "symbol": "sparkles",
+      "order": 3
+    },
+    "legendary": {
+      "discovery": 0.02,
+      "glow": "#E8A400",
+      "symbol": "crown",
+      "order": 4
+    }
+  },
+  "sets": [
+    {
+      "id": "kitchen",
+      "name": "Kitchen"
+    },
+    {
+      "id": "desk",
+      "name": "Desk"
+    },
+    {
+      "id": "outdoors",
+      "name": "Outdoors"
+    },
+    {
+      "id": "animals",
+      "name": "Animals"
+    },
+    {
+      "id": "street",
+      "name": "Street"
+    }
+  ],
+  "archetypes": {
+    "bruiser": {
+      "hp": 300,
+      "attack": 28,
+      "defense": 16,
+      "speed": 26
+    },
+    "tank": {
+      "hp": 420,
+      "attack": 22,
+      "defense": 24,
+      "speed": 12
+    },
+    "speedster": {
+      "hp": 260,
+      "attack": 26,
+      "defense": 12,
+      "speed": 36
+    },
+    "trickster": {
+      "hp": 280,
+      "attack": 22,
+      "defense": 16,
+      "speed": 34
+    },
+    "support": {
+      "hp": 360,
+      "attack": 22,
+      "defense": 20,
+      "speed": 22
+    }
+  },
+  "elements": {
+    "order": [
+      "nature",
+      "water",
+      "fire",
+      "metal"
+    ],
+    "beats": {
+      "nature": "water",
+      "water": "fire",
+      "fire": "metal",
+      "metal": "nature"
+    },
+    "advantage": 1.25
+  },
+  "types": [
+    {
+      "id": "mug",
+      "name": "Mug",
+      "set": "kitchen",
+      "tier": "common",
+      "catalogValue": 10,
+      "archetype": "tank",
+      "element": "water",
+      "abilities": [
+        "shield",
+        "heavy_hit"
+      ],
+      "visionLabels": [
+        "mug",
+        "cup",
+        "coffee_mug",
+        "teacup",
+        "coffee_cup"
+      ]
+    },
+    {
+      "id": "spoon",
+      "name": "Spoon",
+      "set": "kitchen",
+      "tier": "common",
+      "catalogValue": 8,
+      "archetype": "speedster",
+      "element": "metal",
+      "abilities": [
+        "double_tap",
+        "weaken"
+      ],
+      "visionLabels": [
+        "spoon",
+        "ladle",
+        "utensil",
+        "silverware"
+      ]
+    },
+    {
+      "id": "kettle",
+      "name": "Kettle",
+      "set": "kitchen",
+      "tier": "common",
+      "catalogValue": 12,
+      "archetype": "bruiser",
+      "element": "fire",
+      "abilities": [
+        "burn",
+        "heavy_hit"
+      ],
+      "visionLabels": [
+        "kettle",
+        "teapot",
+        "teakettle"
+      ]
+    },
+    {
+      "id": "toaster",
+      "name": "Toaster",
+      "set": "kitchen",
+      "tier": "uncommon",
+      "catalogValue": 30,
+      "archetype": "bruiser",
+      "element": "fire",
+      "abilities": [
+        "burn",
+        "focus"
+      ],
+      "visionLabels": [
+        "toaster",
+        "toaster_oven"
+      ]
+    },
+    {
+      "id": "frying_pan",
+      "name": "Frying Pan",
+      "set": "kitchen",
+      "tier": "uncommon",
+      "catalogValue": 32,
+      "archetype": "tank",
+      "element": "metal",
+      "abilities": [
+        "shield",
+        "stun"
+      ],
+      "visionLabels": [
+        "frying_pan",
+        "pan",
+        "skillet",
+        "wok",
+        "cookware"
+      ]
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "set": "kitchen",
+      "tier": "rare",
+      "catalogValue": 70,
+      "archetype": "trickster",
+      "element": "metal",
+      "abilities": [
+        "stun",
+        "double_tap"
+      ],
+      "visionLabels": [
+        "blender",
+        "mixer",
+        "food_processor"
+      ]
+    },
+    {
+      "id": "pencil",
+      "name": "Pencil",
+      "set": "desk",
+      "tier": "common",
+      "catalogValue": 8,
+      "archetype": "speedster",
+      "element": "nature",
+      "abilities": [
+        "double_tap",
+        "focus"
+      ],
+      "visionLabels": [
+        "pencil",
+        "pen",
+        "crayon",
+        "marker"
+      ]
+    },
+    {
+      "id": "stapler",
+      "name": "Stapler",
+      "set": "desk",
+      "tier": "common",
+      "catalogValue": 11,
+      "archetype": "bruiser",
+      "element": "metal",
+      "abilities": [
+        "heavy_hit",
+        "weaken"
+      ],
+      "visionLabels": [
+        "stapler",
+        "staple"
+      ]
+    },
+    {
+      "id": "lamp",
+      "name": "Lamp",
+      "set": "desk",
+      "tier": "common",
+      "catalogValue": 13,
+      "archetype": "support",
+      "element": "fire",
+      "abilities": [
+        "heal",
+        "weaken"
+      ],
+      "visionLabels": [
+        "lamp",
+        "desk_lamp",
+        "lampshade",
+        "light_fixture"
+      ]
+    },
+    {
+      "id": "keyboard",
+      "name": "Keyboard",
+      "set": "desk",
+      "tier": "uncommon",
+      "catalogValue": 35,
+      "archetype": "trickster",
+      "element": "metal",
+      "abilities": [
+        "double_tap",
+        "stun"
+      ],
+      "visionLabels": [
+        "keyboard",
+        "computer_keyboard",
+        "typewriter_keyboard"
+      ]
+    },
+    {
+      "id": "headphones",
+      "name": "Headphones",
+      "set": "desk",
+      "tier": "rare",
+      "catalogValue": 75,
+      "archetype": "support",
+      "element": "water",
+      "abilities": [
+        "heal",
+        "stun"
+      ],
+      "visionLabels": [
+        "headphones",
+        "headset",
+        "earphones",
+        "earbuds"
+      ]
+    },
+    {
+      "id": "telescope",
+      "name": "Telescope",
+      "set": "desk",
+      "tier": "epic",
+      "catalogValue": 180,
+      "archetype": "trickster",
+      "element": "metal",
+      "abilities": [
+        "focus",
+        "drain"
+      ],
+      "visionLabels": [
+        "telescope",
+        "binoculars",
+        "spyglass"
+      ]
+    },
+    {
+      "id": "pebble",
+      "name": "Pebble",
+      "set": "outdoors",
+      "tier": "common",
+      "catalogValue": 8,
+      "archetype": "tank",
+      "element": "nature",
+      "abilities": [
+        "shield",
+        "heavy_hit"
+      ],
+      "visionLabels": [
+        "rock",
+        "stone",
+        "pebble",
+        "gravel",
+        "boulder"
+      ]
+    },
+    {
+      "id": "leaf",
+      "name": "Leaf",
+      "set": "outdoors",
+      "tier": "common",
+      "catalogValue": 8,
+      "archetype": "speedster",
+      "element": "nature",
+      "abilities": [
+        "double_tap",
+        "heal"
+      ],
+      "visionLabels": [
+        "leaf",
+        "leaves",
+        "foliage"
+      ]
+    },
+    {
+      "id": "pinecone",
+      "name": "Pinecone",
+      "set": "outdoors",
+      "tier": "common",
+      "catalogValue": 9,
+      "archetype": "bruiser",
+      "element": "nature",
+      "abilities": [
+        "heavy_hit",
+        "weaken"
+      ],
+      "visionLabels": [
+        "pinecone",
+        "pine_cone",
+        "conifer_cone",
+        "acorn"
+      ]
+    },
+    {
+      "id": "cactus",
+      "name": "Cactus",
+      "set": "outdoors",
+      "tier": "uncommon",
+      "catalogValue": 30,
+      "archetype": "tank",
+      "element": "nature",
+      "abilities": [
+        "shield",
+        "drain"
+      ],
+      "visionLabels": [
+        "cactus",
+        "succulent",
+        "barrel_cactus"
+      ]
+    },
+    {
+      "id": "sunflower",
+      "name": "Sunflower",
+      "set": "outdoors",
+      "tier": "uncommon",
+      "catalogValue": 28,
+      "archetype": "support",
+      "element": "fire",
+      "abilities": [
+        "heal",
+        "burn"
+      ],
+      "visionLabels": [
+        "sunflower",
+        "daisy",
+        "flower",
+        "blossom"
+      ]
+    },
+    {
+      "id": "venus_flytrap",
+      "name": "Venus Flytrap",
+      "set": "outdoors",
+      "tier": "legendary",
+      "catalogValue": 450,
+      "archetype": "bruiser",
+      "element": "nature",
+      "abilities": [
+        "burn",
+        "drain"
+      ],
+      "visionLabels": [
+        "venus_flytrap",
+        "flytrap",
+        "carnivorous_plant",
+        "pitcher_plant"
+      ]
+    },
+    {
+      "id": "pigeon",
+      "name": "Pigeon",
+      "set": "animals",
+      "tier": "common",
+      "catalogValue": 9,
+      "archetype": "speedster",
+      "element": "water",
+      "abilities": [
+        "double_tap",
+        "weaken"
+      ],
+      "visionLabels": [
+        "pigeon",
+        "dove",
+        "bird"
+      ]
+    },
+    {
+      "id": "dog",
+      "name": "Dog",
+      "set": "animals",
+      "tier": "common",
+      "catalogValue": 14,
+      "archetype": "bruiser",
+      "element": "nature",
+      "abilities": [
+        "heavy_hit",
+        "focus"
+      ],
+      "visionLabels": [
+        "dog",
+        "puppy",
+        "canine"
+      ]
+    },
+    {
+      "id": "cat",
+      "name": "Cat",
+      "set": "animals",
+      "tier": "uncommon",
+      "catalogValue": 34,
+      "archetype": "trickster",
+      "element": "fire",
+      "abilities": [
+        "double_tap",
+        "stun"
+      ],
+      "visionLabels": [
+        "cat",
+        "kitten",
+        "feline"
+      ]
+    },
+    {
+      "id": "goldfish",
+      "name": "Goldfish",
+      "set": "animals",
+      "tier": "uncommon",
+      "catalogValue": 26,
+      "archetype": "support",
+      "element": "water",
+      "abilities": [
+        "heal",
+        "weaken"
+      ],
+      "visionLabels": [
+        "goldfish",
+        "fish",
+        "aquarium"
+      ]
+    },
+    {
+      "id": "tortoise",
+      "name": "Tortoise",
+      "set": "animals",
+      "tier": "rare",
+      "catalogValue": 80,
+      "archetype": "tank",
+      "element": "water",
+      "abilities": [
+        "shield",
+        "heal"
+      ],
+      "visionLabels": [
+        "tortoise",
+        "turtle",
+        "terrapin"
+      ]
+    },
+    {
+      "id": "parrot",
+      "name": "Parrot",
+      "set": "animals",
+      "tier": "epic",
+      "catalogValue": 190,
+      "archetype": "trickster",
+      "element": "fire",
+      "abilities": [
+        "weaken",
+        "double_tap"
+      ],
+      "visionLabels": [
+        "parrot",
+        "macaw",
+        "cockatoo",
+        "parakeet",
+        "budgerigar"
+      ]
+    },
+    {
+      "id": "traffic_cone",
+      "name": "Traffic Cone",
+      "set": "street",
+      "tier": "common",
+      "catalogValue": 9,
+      "archetype": "tank",
+      "element": "fire",
+      "abilities": [
+        "shield",
+        "stun"
+      ],
+      "visionLabels": [
+        "traffic_cone",
+        "cone",
+        "pylon"
+      ]
+    },
+    {
+      "id": "bicycle",
+      "name": "Bicycle",
+      "set": "street",
+      "tier": "common",
+      "catalogValue": 15,
+      "archetype": "speedster",
+      "element": "metal",
+      "abilities": [
+        "double_tap",
+        "focus"
+      ],
+      "visionLabels": [
+        "bicycle",
+        "bike",
+        "cycle"
+      ]
+    },
+    {
+      "id": "mailbox",
+      "name": "Mailbox",
+      "set": "street",
+      "tier": "common",
+      "catalogValue": 12,
+      "archetype": "support",
+      "element": "metal",
+      "abilities": [
+        "shield",
+        "heal"
+      ],
+      "visionLabels": [
+        "mailbox",
+        "postbox",
+        "letterbox",
+        "mail_box"
+      ]
+    },
+    {
+      "id": "skateboard",
+      "name": "Skateboard",
+      "set": "street",
+      "tier": "uncommon",
+      "catalogValue": 36,
+      "archetype": "speedster",
+      "element": "water",
+      "abilities": [
+        "double_tap",
+        "stun"
+      ],
+      "visionLabels": [
+        "skateboard",
+        "longboard"
+      ]
+    },
+    {
+      "id": "fire_hydrant",
+      "name": "Fire Hydrant",
+      "set": "street",
+      "tier": "rare",
+      "catalogValue": 85,
+      "archetype": "support",
+      "element": "water",
+      "abilities": [
+        "heal",
+        "drain"
+      ],
+      "visionLabels": [
+        "fire_hydrant",
+        "hydrant",
+        "fireplug"
+      ]
+    },
+    {
+      "id": "guitar",
+      "name": "Guitar",
+      "set": "street",
+      "tier": "rare",
+      "catalogValue": 75,
+      "archetype": "trickster",
+      "element": "fire",
+      "abilities": [
+        "stun",
+        "burn"
+      ],
+      "visionLabels": [
+        "guitar",
+        "acoustic_guitar",
+        "electric_guitar",
+        "ukulele",
+        "banjo"
+      ]
+    }
+  ]
+}

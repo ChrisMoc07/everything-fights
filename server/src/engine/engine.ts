@@ -98,6 +98,11 @@ export class Engine {
 
   // ------------------------------------------------------------------ read helpers
 
+  /** True if this account already sent this request key (so executing it again is a replay). */
+  hasRequest(accountId: string, requestKey: string): boolean {
+    return this.requestLog.has(`${accountId}\u0000${requestKey}`);
+  }
+
   book(market: string): OrderBook {
     let b = this.books.get(market);
     if (!b) {

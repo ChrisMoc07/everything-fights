@@ -1,0 +1,66 @@
+# XcodeGen spec. Generate the Xcode project on a Mac with:
+#   brew install xcodegen && cd ios/App && xcodegen
+name: EverythingFights
+options:
+  bundleIdPrefix: com.christianmoczarny
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  EverythingFightsKit:
+    path: ../EverythingFightsKit
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  EverythingFights:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      - package: EverythingFightsKit
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Everything Fights
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSCameraUsageDescription: Everything Fights uses the camera to turn objects you photograph into fighters. Photos stay on your phone.
+        NSPhotoLibraryAddUsageDescription: Save fighter cards you choose to share.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: Connects to your Everything Fights test server on your Wi-Fi.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.christianmoczarny.everythingfights
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_PREVIEWS: YES
+  EverythingFightsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: EverythingFights
+      - package: EverythingFightsKit
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  EverythingFights:
+    build:
+      targets:
+        EverythingFights: all
+        EverythingFightsTests: [test]
+    test:
+      targets:
+        - EverythingFightsTests

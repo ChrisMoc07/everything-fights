@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  server:
+    name: Server (TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm run typecheck
+        working-directory: server
+      - run: npm test
+        working-directory: server
+
+  sim:
+    name: Market simulator (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+        working-directory: sim
+      - run: python -m pytest -q
+        working-directory: sim
+
+  kit:
+    name: App core (Swift on Linux) + end-to-end against the real server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - name: Start a test server
+        working-directory: server
+        run: |
+          DEV_LOGIN=1 PORT=3777 DATABASE_URL=pglite:memory nohup npm run dev > ../server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:3777/healthz && break; sleep 1; done
+      - run: swift test
+        working-directory: ios/EverythingFightsKit
+        env:
+          EF_SERVER_URL: http://127.0.0.1:3777
+      - if: failure()
+        run: cat server.log
+
+  ios:
+    name: iPhone app (build + tests on the iOS Simulator)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Generate the Xcode project
+        working-directory: ios/App
+        run: xcodegen
+      - name: Core package tests on macOS
+        working-directory: ios/EverythingFightsKit
+        run: swift test
+      - name: Build and test the app
+        working-directory: ios/App
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "Simulator: $UDID"
+          xcodebuild test \
+            -project EverythingFights.xcodeproj \
+            -scheme EverythingFights \
+            -destination "id=$UDID" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild.log | grep -E "error:|warning: .*(deprecated|unused)|Test Case|Executed|BUILD|TEST" || true
+          grep -q "TEST SUCCEEDED" xcodebuild.log

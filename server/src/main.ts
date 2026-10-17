@@ -1,5 +1,7 @@
+import { loadCatalog } from "./catalog.js";
 import { migrate, openDb } from "./db/db.js";
 import { buildApp } from "./http/app.js";
+import { ClaimLedger } from "./service/claims.js";
 import { Exchange } from "./service/exchange.js";
 
 // Configuration (environment variables):
@@ -8,6 +10,8 @@ import { Exchange } from "./service/exchange.js";
 //   DEV_LOGIN     "1" enables POST /v1/dev/login (local development only)
 //   ADMIN_KEY     enables /v1/admin/* when set (at least 16 characters)
 //   FEE_BPS       seller fee in basis points, default 0
+//   HOST          interface to listen on, default 127.0.0.1 (use 0.0.0.0 to test from a phone on your Wi-Fi)
+//   SCAN_CLAIMS_PER_DAY  tradable units a player can claim from scans per UTC day, default 12
 const env = process.env;
 const databaseUrl = env.DATABASE_URL ?? "pglite:./data";
 const port = Number(env.PORT ?? 3000);
@@ -18,10 +22,14 @@ const applied = await migrate(db);
 if (applied.length) console.log(`migrations applied: ${applied.join(", ")}`);
 
 const exchange = await Exchange.open(db, { feeBps: Number(env.FEE_BPS ?? 0) });
-const app = buildApp({ db, exchange, devLogin: env.DEV_LOGIN === "1", adminKey, logger: true });
+const catalog = loadCatalog();
+const claims = new ClaimLedger(Number(env.SCAN_CLAIMS_PER_DAY ?? 12));
+await claims.load(db);
+const app = buildApp({ db, exchange, devLogin: env.DEV_LOGIN === "1", adminKey, catalog, claims, logger: true });
 
-await app.listen({ port, host: "127.0.0.1" });
-console.log(`Everything Fights exchange on http://127.0.0.1:${port} (db: ${databaseUrl.split("@").pop()})`);
+const host = env.HOST ?? "127.0.0.1";
+await app.listen({ port, host });
+console.log(`Everything Fights exchange on http://${host}:${port} (db: ${databaseUrl.split("@").pop()}, ${catalog.types.length} fighter types)`);
 
 const shutdown = async () => {
   await app.close();
