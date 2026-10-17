@@ -4,8 +4,8 @@ A Swift iPhone game that turns photographed objects into collectible fighters, w
 player exchange for trading standardized fighter units, and a market simulator for
 studying liquidity and market-making strategies.
 
-**Status:** the exchange engine, its spec, the Postgres schema and the HTTP service are
-built and tested (69 tests). The iOS app and the simulator are not built yet.
+**Status:** the exchange engine, its spec, the Postgres schema, the HTTP service (69 tests) and
+the market simulator with its first study (19 tests) are built. The iOS app is next.
 
 ## Repo layout
 
@@ -20,7 +20,9 @@ server/                      TypeScript exchange
   src/main.ts                server entry point
   migrations/                schema, constraints, reconciliation views, command log
   test/                      engine, randomized, database, service and HTTP tests
-sim/                         (next) Python simulator driving the same engine
+  src/sim/bridge.ts          the engine over stdin/stdout, for the simulator
+sim/                         Python market simulator + market-maker study (see sim/README.md)
+docs/sim-protocol.md         the study's question, model, metrics and pre-registered protocol
 ios/                         (next) SwiftUI app
 ```
 
@@ -114,8 +116,7 @@ the account from the request body is already blocked by strict input validation.
 
 ## Next
 
-1. Python simulator using this engine for the three market-maker conditions.
-2. SwiftUI app: scan → classify → reveal → collection book.
-3. Real sign-in (Sign in with Apple) to replace dev login.
-4. Load test the sequencer and record where it saturates.
-5. Request-log retention policy.
+1. SwiftUI app: scan → classify → reveal → collection book.
+2. Real sign-in (Sign in with Apple) to replace dev login.
+3. Load test the sequencer and record where it saturates.
+4. Request-log retention policy.

@@ -1,0 +1,901 @@
+{
+  "protocol": "The study: tune on one set of seeds, choose on another, report on untouched seeds.\n\nProtocol (fixed before any results were looked at; see docs/sim-protocol.md):\n  * TUNE seeds pick the best 3 settings of each strategy by the objective below.\n  * VALIDATE seeds pick 1 winner per strategy from those 3.\n  * TEST seeds (never used for any choice) compare no-MM, fixed-spread and inventory-aware.\n  * STRESS scenarios rerun the three chosen conditions on separate seeds.\n\nObjective: maximize buyer access W = (collector completion + impatient fill rate) / 2, subject to\n  * median mark-to-last P&L >= 0 (the strategy pays for itself), and\n  * 90th-percentile max drawdown <= 25% of capital.\nIf no setting meets the limits, the one with the smallest limit violation is chosen and the\nreport says the strategy is not viable under those limits.\n",
+  "code": {
+    "source_sha256": "7d137f50904c6cf5920ee39a4197654c14675848371224fbcb9e8405ed1cf995",
+    "git_commit": "be76490663d2491d019d142bbb75371bfa907720",
+    "python": "3.13.16"
+  },
+  "seeds": {
+    "tune": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "validate": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109
+    ],
+    "test": [
+      1000,
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010,
+      1011,
+      1012,
+      1013,
+      1014,
+      1015,
+      1016,
+      1017,
+      1018,
+      1019,
+      1020,
+      1021,
+      1022,
+      1023,
+      1024,
+      1025,
+      1026,
+      1027,
+      1028,
+      1029,
+      1030,
+      1031,
+      1032,
+      1033,
+      1034,
+      1035,
+      1036,
+      1037,
+      1038,
+      1039
+    ],
+    "stress": [
+      2000,
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015
+    ]
+  },
+  "base_scenario": {
+    "name": "base",
+    "days": 3.0,
+    "markets": [
+      {
+        "market": "pebble_v1",
+        "tier": "common",
+        "base_value": 8,
+        "discovery_weight": 0.25,
+        "demand_weight": 0.12
+      },
+      {
+        "market": "mug_v1",
+        "tier": "common",
+        "base_value": 12,
+        "discovery_weight": 0.25,
+        "demand_weight": 0.13
+      },
+      {
+        "market": "cactus_v1",
+        "tier": "uncommon",
+        "base_value": 30,
+        "discovery_weight": 0.25,
+        "demand_weight": 0.25
+      },
+      {
+        "market": "guitar_v1",
+        "tier": "rare",
+        "base_value": 75,
+        "discovery_weight": 0.15,
+        "demand_weight": 0.25
+      },
+      {
+        "market": "telescope_v1",
+        "tier": "epic",
+        "base_value": 180,
+        "discovery_weight": 0.08,
+        "demand_weight": 0.17
+      },
+      {
+        "market": "flytrap_v1",
+        "tier": "legendary",
+        "base_value": 450,
+        "discovery_weight": 0.02,
+        "demand_weight": 0.08
+      }
+    ],
+    "fee_bps": 200,
+    "explorers": 30,
+    "scans_per_explorer_per_day": 14.0,
+    "collectors_per_day": 22.0,
+    "impatient_per_day": 70.0,
+    "night_activity": 0.3,
+    "collector_coins_mean": 900.0,
+    "collector_set_size": [
+      3,
+      5
+    ],
+    "collector_patience_days": [
+      0.75,
+      2.0
+    ],
+    "valuation_sigma": 0.35,
+    "impatient_window_min": 20,
+    "human_latency_mean": 3.0,
+    "shocks": []
+  },
+  "stress_scenarios": {
+    "thin": {
+      "name": "thin",
+      "days": 3.0,
+      "markets": [
+        {
+          "market": "pebble_v1",
+          "tier": "common",
+          "base_value": 8,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.12
+        },
+        {
+          "market": "mug_v1",
+          "tier": "common",
+          "base_value": 12,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.13
+        },
+        {
+          "market": "cactus_v1",
+          "tier": "uncommon",
+          "base_value": 30,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "guitar_v1",
+          "tier": "rare",
+          "base_value": 75,
+          "discovery_weight": 0.15,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "telescope_v1",
+          "tier": "epic",
+          "base_value": 180,
+          "discovery_weight": 0.08,
+          "demand_weight": 0.17
+        },
+        {
+          "market": "flytrap_v1",
+          "tier": "legendary",
+          "base_value": 450,
+          "discovery_weight": 0.02,
+          "demand_weight": 0.08
+        }
+      ],
+      "fee_bps": 200,
+      "explorers": 15,
+      "scans_per_explorer_per_day": 14.0,
+      "collectors_per_day": 11.0,
+      "impatient_per_day": 35.0,
+      "night_activity": 0.3,
+      "collector_coins_mean": 900.0,
+      "collector_set_size": [
+        3,
+        5
+      ],
+      "collector_patience_days": [
+        0.75,
+        2.0
+      ],
+      "valuation_sigma": 0.35,
+      "impatient_window_min": 20,
+      "human_latency_mean": 3.0,
+      "shocks": []
+    },
+    "high_fee": {
+      "name": "high_fee",
+      "days": 3.0,
+      "markets": [
+        {
+          "market": "pebble_v1",
+          "tier": "common",
+          "base_value": 8,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.12
+        },
+        {
+          "market": "mug_v1",
+          "tier": "common",
+          "base_value": 12,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.13
+        },
+        {
+          "market": "cactus_v1",
+          "tier": "uncommon",
+          "base_value": 30,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "guitar_v1",
+          "tier": "rare",
+          "base_value": 75,
+          "discovery_weight": 0.15,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "telescope_v1",
+          "tier": "epic",
+          "base_value": 180,
+          "discovery_weight": 0.08,
+          "demand_weight": 0.17
+        },
+        {
+          "market": "flytrap_v1",
+          "tier": "legendary",
+          "base_value": 450,
+          "discovery_weight": 0.02,
+          "demand_weight": 0.08
+        }
+      ],
+      "fee_bps": 500,
+      "explorers": 30,
+      "scans_per_explorer_per_day": 14.0,
+      "collectors_per_day": 22.0,
+      "impatient_per_day": 70.0,
+      "night_activity": 0.3,
+      "collector_coins_mean": 900.0,
+      "collector_set_size": [
+        3,
+        5
+      ],
+      "collector_patience_days": [
+        0.75,
+        2.0
+      ],
+      "valuation_sigma": 0.35,
+      "impatient_window_min": 20,
+      "human_latency_mean": 3.0,
+      "shocks": []
+    },
+    "slow_players": {
+      "name": "slow_players",
+      "days": 3.0,
+      "markets": [
+        {
+          "market": "pebble_v1",
+          "tier": "common",
+          "base_value": 8,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.12
+        },
+        {
+          "market": "mug_v1",
+          "tier": "common",
+          "base_value": 12,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.13
+        },
+        {
+          "market": "cactus_v1",
+          "tier": "uncommon",
+          "base_value": 30,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "guitar_v1",
+          "tier": "rare",
+          "base_value": 75,
+          "discovery_weight": 0.15,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "telescope_v1",
+          "tier": "epic",
+          "base_value": 180,
+          "discovery_weight": 0.08,
+          "demand_weight": 0.17
+        },
+        {
+          "market": "flytrap_v1",
+          "tier": "legendary",
+          "base_value": 450,
+          "discovery_weight": 0.02,
+          "demand_weight": 0.08
+        }
+      ],
+      "fee_bps": 200,
+      "explorers": 30,
+      "scans_per_explorer_per_day": 14.0,
+      "collectors_per_day": 22.0,
+      "impatient_per_day": 70.0,
+      "night_activity": 0.3,
+      "collector_coins_mean": 900.0,
+      "collector_set_size": [
+        3,
+        5
+      ],
+      "collector_patience_days": [
+        0.75,
+        2.0
+      ],
+      "valuation_sigma": 0.35,
+      "impatient_window_min": 20,
+      "human_latency_mean": 10.0,
+      "shocks": []
+    },
+    "demand_shock": {
+      "name": "demand_shock",
+      "days": 3.0,
+      "markets": [
+        {
+          "market": "pebble_v1",
+          "tier": "common",
+          "base_value": 8,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.12
+        },
+        {
+          "market": "mug_v1",
+          "tier": "common",
+          "base_value": 12,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.13
+        },
+        {
+          "market": "cactus_v1",
+          "tier": "uncommon",
+          "base_value": 30,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "guitar_v1",
+          "tier": "rare",
+          "base_value": 75,
+          "discovery_weight": 0.15,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "telescope_v1",
+          "tier": "epic",
+          "base_value": 180,
+          "discovery_weight": 0.08,
+          "demand_weight": 0.17
+        },
+        {
+          "market": "flytrap_v1",
+          "tier": "legendary",
+          "base_value": 450,
+          "discovery_weight": 0.02,
+          "demand_weight": 0.08
+        }
+      ],
+      "fee_bps": 200,
+      "explorers": 30,
+      "scans_per_explorer_per_day": 14.0,
+      "collectors_per_day": 22.0,
+      "impatient_per_day": 70.0,
+      "night_activity": 0.3,
+      "collector_coins_mean": 900.0,
+      "collector_set_size": [
+        3,
+        5
+      ],
+      "collector_patience_days": [
+        0.75,
+        2.0
+      ],
+      "valuation_sigma": 0.35,
+      "impatient_window_min": 20,
+      "human_latency_mean": 3.0,
+      "shocks": [
+        {
+          "kind": "demand",
+          "market": "guitar_v1",
+          "start_day": 1.0,
+          "end_day": 3.0,
+          "multiplier": 2.5
+        }
+      ]
+    },
+    "supply_flood": {
+      "name": "supply_flood",
+      "days": 3.0,
+      "markets": [
+        {
+          "market": "pebble_v1",
+          "tier": "common",
+          "base_value": 8,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.12
+        },
+        {
+          "market": "mug_v1",
+          "tier": "common",
+          "base_value": 12,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.13
+        },
+        {
+          "market": "cactus_v1",
+          "tier": "uncommon",
+          "base_value": 30,
+          "discovery_weight": 0.25,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "guitar_v1",
+          "tier": "rare",
+          "base_value": 75,
+          "discovery_weight": 0.15,
+          "demand_weight": 0.25
+        },
+        {
+          "market": "telescope_v1",
+          "tier": "epic",
+          "base_value": 180,
+          "discovery_weight": 0.08,
+          "demand_weight": 0.17
+        },
+        {
+          "market": "flytrap_v1",
+          "tier": "legendary",
+          "base_value": 450,
+          "discovery_weight": 0.02,
+          "demand_weight": 0.08
+        }
+      ],
+      "fee_bps": 200,
+      "explorers": 30,
+      "scans_per_explorer_per_day": 14.0,
+      "collectors_per_day": 22.0,
+      "impatient_per_day": 70.0,
+      "night_activity": 0.3,
+      "collector_coins_mean": 900.0,
+      "collector_set_size": [
+        3,
+        5
+      ],
+      "collector_patience_days": [
+        0.75,
+        2.0
+      ],
+      "valuation_sigma": 0.35,
+      "impatient_window_min": 20,
+      "human_latency_mean": 3.0,
+      "shocks": [
+        {
+          "kind": "supply",
+          "market": "telescope_v1",
+          "start_day": 1.0,
+          "end_day": 1.5,
+          "multiplier": 6.0
+        }
+      ]
+    }
+  },
+  "grid_fixed": [
+    {
+      "kind": "fixed",
+      "capital": 15000,
+      "half_spread": 0.05,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.25,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "fixed",
+      "capital": 15000,
+      "half_spread": 0.05,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.25,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "fixed",
+      "capital": 15000,
+      "half_spread": 0.05,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "last",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.25,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "fixed",
+      "capital": 15000,
+      "half_spread": 0.1,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.25,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "fixed",
+      "capital": 15000,
+      "half_spread": 0.1,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.25,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "fixed",
+      "capital": 15000,
+      "half_spread": 0.1,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "last",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.25,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "fixed",
+      "capital": 15000,
+      "half_spread": 0.2,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.25,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "fixed",
+      "capital": 15000,
+      "half_spread": 0.2,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.25,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "fixed",
+      "capital": 15000,
+      "half_spread": 0.2,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "last",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.25,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    }
+  ],
+  "grid_inventory": [
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.05,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.15,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.05,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.15,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.05,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.35,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.05,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.35,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.05,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.6,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.05,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.6,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.1,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.15,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.1,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.15,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.1,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.35,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.1,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.35,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.1,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.6,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.1,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.6,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.2,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.15,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.2,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.15,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.2,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.35,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.2,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.35,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.2,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "ewma",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.6,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    },
+    {
+      "kind": "inventory",
+      "capital": 15000,
+      "half_spread": 0.2,
+      "quote_size": 2,
+      "inventory_budget": 0.12,
+      "reference": "mid",
+      "ewma_halflife_min": 240.0,
+      "stale_after_min": 1440.0,
+      "skew": 0.6,
+      "target_inventory": 0.33,
+      "vol_widen": 4.0,
+      "drawdown_limit": 0.2
+    }
+  ],
+  "quick": false,
+  "started": "2026-10-17 14:26:26",
+  "finished": "2026-10-17 14:34:47",
+  "runtime_s": 501.0,
+  "runs": 690
+}
