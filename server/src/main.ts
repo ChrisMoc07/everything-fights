@@ -1,0 +1,32 @@
+import { migrate, openDb } from "./db/db.js";
+import { buildApp } from "./http/app.js";
+import { Exchange } from "./service/exchange.js";
+
+// Configuration (environment variables):
+//   DATABASE_URL  postgres://... or pglite:./data (default: embedded database in ./data)
+//   PORT          default 3000
+//   DEV_LOGIN     "1" enables POST /v1/dev/login (local development only)
+//   ADMIN_KEY     enables /v1/admin/* when set (at least 16 characters)
+//   FEE_BPS       seller fee in basis points, default 0
+const env = process.env;
+const databaseUrl = env.DATABASE_URL ?? "pglite:./data";
+const port = Number(env.PORT ?? 3000);
+const adminKey = env.ADMIN_KEY && env.ADMIN_KEY.length >= 16 ? env.ADMIN_KEY : undefined;
+
+const db = await openDb(databaseUrl);
+const applied = await migrate(db);
+if (applied.length) console.log(`migrations applied: ${applied.join(", ")}`);
+
+const exchange = await Exchange.open(db, { feeBps: Number(env.FEE_BPS ?? 0) });
+const app = buildApp({ db, exchange, devLogin: env.DEV_LOGIN === "1", adminKey, logger: true });
+
+await app.listen({ port, host: "127.0.0.1" });
+console.log(`Everything Fights exchange on http://127.0.0.1:${port} (db: ${databaseUrl.split("@").pop()})`);
+
+const shutdown = async () => {
+  await app.close();
+  await db.close();
+  process.exit(0);
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

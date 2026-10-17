@@ -4,25 +4,24 @@ A Swift iPhone game that turns photographed objects into collectible fighters, w
 player exchange for trading standardized fighter units, and a market simulator for
 studying liquidity and market-making strategies.
 
-**Status: Phase 0 / Phase 2 core.** The exchange engine, its spec, the Postgres schema
-and the test suite exist and pass. The iOS app, the HTTP service layer and the simulator
-are not built yet.
+**Status:** the exchange engine, its spec, the Postgres schema and the HTTP service are
+built and tested (69 tests). The iOS app and the simulator are not built yet.
 
 ## Repo layout
 
 ```
-docs/matching-rules.md      the spec: units, order rules, settlement, states, invariants
-server/                     TypeScript exchange core
-  src/engine/               pure, deterministic matching engine (no I/O, no clock)
-    types.ts                orders, trades, ledger, commands, results
-    book.ts                 order book with price-time priority
-    engine.ts               the sequencer: validate -> reserve -> match -> settle
-    invariants.ts           checks every invariant in the spec; state snapshots
-  src/db/persist.ts         writes engine state into Postgres (projection + tests)
-  migrations/001_init.sql   authoritative schema, constraints, reconciliation views
-  test/                     scenario, randomized and database tests
-sim/                        (next) Python simulator driving the same engine
-ios/                        (next) SwiftUI app
+docs/matching-rules.md       the spec: units, order rules, settlement, states, invariants
+server/                      TypeScript exchange
+  src/engine/                pure, deterministic matching engine (no I/O, no clock)
+  src/service/exchange.ts    engine + Postgres: one transaction per command, rebuild on failure
+  src/service/auth.ts        bearer-token sessions (only token hashes are stored)
+  src/http/app.ts            HTTP API (Fastify)
+  src/db/                    Postgres / embedded-Postgres adapters, migrations runner
+  src/main.ts                server entry point
+  migrations/                schema, constraints, reconciliation views, command log
+  test/                      engine, randomized, database, service and HTTP tests
+sim/                         (next) Python simulator driving the same engine
+ios/                         (next) SwiftUI app
 ```
 
 ## Run it
@@ -30,52 +29,93 @@ ios/                        (next) SwiftUI app
 ```bash
 cd server
 npm install
-npm test           # 51 tests: scenarios, 2000+ randomized histories, Postgres (PGlite)
+npm test             # 69 tests
 npm run typecheck
 ```
 
-The database tests run real Postgres compiled to WebAssembly (PGlite), so no server is needed.
+Start a local server (embedded Postgres in `server/data`, nothing else to install):
 
-## What is verified today
+```bash
+# Windows Command Prompt
+set DEV_LOGIN=1&& npm run dev
+# macOS / Linux
+DEV_LOGIN=1 npm run dev
+```
 
-Every failure test from the development plan has a matching automated test:
+Then:
 
-| Plan failure test | Test |
+```bash
+curl -X POST localhost:3000/v1/dev/login -H "content-type: application/json" -d "{\"playerId\":\"alice\"}"
+curl localhost:3000/v1/me -H "authorization: Bearer <token>"
+```
+
+Set `DATABASE_URL=postgres://...` to use a real Postgres server instead.
+
+## API
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| POST | `/v1/dev/login` | none (dev only) | Log in as a player id; grants starter coins once |
+| POST | `/v1/logout` | token | Revoke the token |
+| GET | `/v1/me` | token | Coins, holdings, open orders |
+| GET | `/v1/me/orders` | token | Order history |
+| GET | `/v1/me/events?after=N` | token | Your events after a cursor (dedupe by `eventId`) |
+| POST | `/v1/orders` | token + `Idempotency-Key` | Limit order `{market, side, price, quantity}` |
+| DELETE | `/v1/orders/:id` | token + `Idempotency-Key` | Cancel the unfilled remainder |
+| GET | `/v1/markets/:market` | none | Price levels and recent trades (anonymous) |
+| POST | `/v1/admin/issue` | `x-admin-key` | Server-side issuance of coins or units |
+
+A retried request with the same `Idempotency-Key` returns the original result with the
+header `idempotent-replayed: true`; the same key with different contents gets `422`.
+
+## How a command is made durable
+
+1. Commands go through one queue, so they apply strictly one at a time.
+2. The engine applies the command in memory.
+3. One Postgres transaction locks the `sequencer` row, appends the command and its result to
+   `command_log`, and writes every row it touched (balances, inventory, orders, trades,
+   ledger, issuance, outbox).
+4. If that transaction fails for any reason, memory is discarded and rebuilt by replaying
+   `command_log`, so memory and disk never disagree.
+5. On startup the engine is rebuilt the same way.
+
+## What is verified
+
+| Failure test from the plan | Covered by |
 | --- | --- |
-| Two buyers compete for the last unit | `engine.test.ts` › two buyers compete |
-| Retry after a lost response | request-key replay returns the recorded result; state unchanged |
-| Crash before / after commit | command-log replay rebuilds identical state; DB trigger refuses half-written trades |
+| Two buyers compete for the last unit | engine test + parallel requests through the service |
+| Retry after a lost response | replayed result, also after a server restart, and over HTTP |
+| Crash before / after commit | faults injected at 4 points inside the commit: nothing saved, memory rolled back, retry succeeds |
 | Cancel racing a fill | partial-fill cancel releases only the remainder; losing cancel is rejected |
-| Forged or invalid requests | 15 rejection cases, each proven to leave state unchanged |
-| Repeated / late notifications | strictly increasing event ids for consumer dedupe |
+| Forged or invalid requests | 15 engine rejection cases; over HTTP, unknown fields rejected, account comes only from the token, other players' orders look not-found |
+| Repeated / late notifications | increasing event ids; per-player event feed with a cursor |
 | Catalog versions | `cactus_v1` and `cactus_v2` never match; DB enforces name = type + version |
 
-Plus randomized testing (fast-check): thousands of random command sequences, including
-forged cancels, garbage prices and retries, with all invariants checked after **every**
-command; replay determinism; and engine-to-database agreement where every
-reconciliation view must come back empty.
+Plus randomized testing: thousands of random command sequences with every invariant checked
+after every command, and random histories run through the service where the database must
+equal memory, every reconciliation view must be empty, and a restart must rebuild identical state.
 
-**Mutation check:** seven deliberately planted bugs (wrong execution price, over-release on
-cancel, no dedupe, lost fee, reversed time priority, no self-trade check, ignoring reserved
-coins) were each caught by the suite.
+**Mutation checks:** bugs were planted on purpose to make sure the tests notice them.
+All seven engine bugs (wrong price, over-release, no dedupe, lost fee, reversed priority,
+no self-trade check, ignoring reservations) and the service bugs (no rollback after a failed
+commit, seller inventory not saved, auth skipped, unknown fields silently dropped) were caught.
+Removing the command queue makes the concurrency test hang rather than fail cleanly, and taking
+the account from the request body is already blocked by strict input validation.
 
-## Design decisions (short)
+## Design decisions
 
-- **One sequencer.** Commands apply one at a time. In production that is a `SELECT … FOR UPDATE`
-  on the single `sequencer` row; correctness first, measure throughput later.
+- **One writer.** One process owns the engine; the `sequencer` row lock also serializes writers.
 - **Validate, then mutate.** Every check runs before any state changes, so a rejection is a no-op.
 - **Integers only.** Prices, coins and quantities are safe integers; fees are floored.
 - **Execute at the resting price.** Buyers' unused reservation is released automatically.
 - **Seller pays the fee**, so a buy reservation is exactly `limit × quantity`.
 - **Self-trade: reject** the incoming order if it would cross the account's own resting order.
-- **Request keys** are scoped per account and remember rejections too.
+- **Strict API input.** Unknown fields and wrong types are rejected, never coerced.
 
-## Known limits / next steps
+## Next
 
-1. Service layer: HTTP API + auth, applying each command inside one Postgres transaction
-   (request_log lookup, sequencer lock, writes, outbox) — and the crash tests against it.
-2. Request-log retention policy (keys currently live forever in memory).
-3. Python simulator using this engine (via a small CLI/JSON bridge) for the three
-   market-maker conditions.
-4. SwiftUI app: scan → classify → reveal → collection book.
-5. Load test the sequencer and record where it saturates.
+1. Python simulator using this engine for the three market-maker conditions.
+2. SwiftUI app: scan → classify → reveal → collection book.
+3. Real sign-in (Sign in with Apple) to replace dev login.
+4. Load test the sequencer and record where it saturates.
+5. Request-log retention policy.
