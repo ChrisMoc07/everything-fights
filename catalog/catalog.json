@@ -103,6 +103,59 @@
     },
     "advantage": 1.25
   },
+  "arena": {
+    "startRating": 1000,
+    "kFactor": 32,
+    "minRating": 100,
+    "fightsPerDay": 20,
+    "leagues": [
+      {
+        "id": "bronze",
+        "name": "Bronze",
+        "min": 0,
+        "color": "#B87333"
+      },
+      {
+        "id": "silver",
+        "name": "Silver",
+        "min": 1100,
+        "color": "#AEB8C4"
+      },
+      {
+        "id": "gold",
+        "name": "Gold",
+        "min": 1250,
+        "color": "#E8B923"
+      },
+      {
+        "id": "platinum",
+        "name": "Platinum",
+        "min": 1400,
+        "color": "#4FD1C5"
+      },
+      {
+        "id": "diamond",
+        "name": "Diamond",
+        "min": 1550,
+        "color": "#7AA2FF"
+      },
+      {
+        "id": "champion",
+        "name": "Champion",
+        "min": 1700,
+        "color": "#FF5E8A"
+      }
+    ]
+  },
+  "dailyRewards": [
+    20,
+    25,
+    30,
+    40,
+    50,
+    60,
+    150
+  ],
   "types": [
     {
       "id": "mug",

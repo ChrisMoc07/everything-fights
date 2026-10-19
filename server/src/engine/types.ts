@@ -1,5 +1,4 @@
-// Core types for the Everything Fights exchange engine.
-// All money and quantities are safe integers. See docs/matching-rules.md.
+// Engine types. Money and quantities are always integers. Rules: docs/matching-rules.md.
 
 export type Side = "buy" | "sell";
 
@@ -16,7 +15,7 @@ export const TERMINAL_STATES: ReadonlySet<OrderState> = new Set([
   "expired",
 ]);
 
-/** owned = total held (including reserved); reserved = locked by open orders. */
+/** owned includes reserved; reserved is what open orders have locked. */
 export interface Holding {
   owned: number;
   reserved: number;

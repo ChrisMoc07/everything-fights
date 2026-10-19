@@ -1,11 +1,8 @@
 import type { Engine } from "./engine.js";
 import { TERMINAL_STATES } from "./types.js";
 
-/**
- * Checks every invariant in docs/matching-rules.md section 7.
- * Returns a list of human-readable violations; empty means healthy.
- * Run after every command in tests, and on a schedule against the database in production.
- */
+// Every invariant from docs/matching-rules.md section 7. Returns what's broken; empty means fine.
+// Tests run it after every command.
 export function checkInvariants(engine: Engine): string[] {
   const v: string[] = [];
 
@@ -116,7 +113,7 @@ export function checkInvariants(engine: Engine): string[] {
   return v;
 }
 
-/** Plain, order-stable view of engine state, for equality checks (e.g. replay recovery). */
+/** Engine state as plain data, for comparing two engines (e.g. after a replay). */
 export function snapshot(engine: Engine): unknown {
   const sortEntries = <T>(m: Map<string, T>) => [...m.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return {

@@ -6,11 +6,10 @@ export function utcDay(d: Date): string {
 }
 
 /**
- * Counts accepted scan claims per player per UTC day, so the server, not the phone, decides how
- * many tradable units a player can claim. Rebuilt from the durable command log on startup.
+ * Scan claims per player per UTC day, rebuilt from the command log on startup.
  *
- * Honest limit: photos stay on the phone, so the server can't prove a scan was real. The daily
- * allowance and one-time claim ids cap how much any one account can mint.
+ * Photos never leave the phone, so we can't prove a scan was real. This cap (plus one-time
+ * claim ids) is what stops one account from minting forever.
  */
 export class ClaimLedger {
   private counts = new Map<string, number>();

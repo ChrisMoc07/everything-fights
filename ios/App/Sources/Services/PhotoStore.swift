@@ -32,7 +32,7 @@ struct PhotoStore {
 }
 
 extension UIImage {
-    /// Downscales (and normalizes orientation) so the longest side is at most `maxSide` points.
+    /// Shrinks so the long side is at most `maxSide`, and fixes rotation.
     func scaled(maxSide: CGFloat) -> UIImage {
         let longest = max(size.width, size.height)
         let k = longest > maxSide ? maxSide / longest : 1

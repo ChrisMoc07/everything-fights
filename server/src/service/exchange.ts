@@ -5,16 +5,11 @@ import { Engine, type Command, type CommandResult, type EngineConfig } from "../
 export type FaultHook = (point: "afterCommandLog" | "afterBalances" | "afterTrades" | "beforeCommit") => void;
 
 /**
- * The exchange service: the in-memory engine plus durable storage.
- *
- * Every command goes through one queue, so commands are applied strictly one at a time.
- * For each command that changes anything:
- *   1. the engine applies it in memory,
- *   2. one database transaction writes the command, its result and every row it touched,
- *   3. if that transaction fails for any reason, memory is thrown away and rebuilt from
- *      the database, so memory and disk can never disagree.
- *
- * Only one Exchange instance may write to a database at a time.
+ * The engine plus the database. Commands go through one queue, one at a time:
+ *   1. apply it in memory
+ *   2. write the command, its result and every touched row in one transaction
+ *   3. if that write fails, throw memory away and rebuild it from the database
+ * So memory and disk never disagree. Only run one Exchange per database.
  */
 export class Exchange {
   private engine: Engine;
@@ -41,9 +36,8 @@ export class Exchange {
   }
 
   /**
-   * Applies a command. `precheck` (optional) runs inside the same queue, right before the command,
-   * and can refuse it with a code; it is skipped for retries of an already-recorded request, so a
-   * retry always gets its original answer. Refusals from `precheck` are not recorded.
+   * Run one command. `precheck` runs in the queue just before it and can refuse with a code.
+   * Retries of a request we already have skip the precheck, so they get their original answer.
    */
   execute(cmd: Command, precheck?: () => string | null): Promise<CommandResult> {
     const run = this.queue.then(() => {

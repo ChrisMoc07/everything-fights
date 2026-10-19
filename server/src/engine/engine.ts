@@ -32,16 +32,11 @@ interface RequestRecord {
 }
 
 /**
- * Deterministic, single-threaded exchange engine.
+ * The matching engine. Applies commands one at a time and never touches the clock or
+ * randomness, so replaying the command log rebuilds the exact same state.
  *
- * The engine is the "sequencer": commands are applied one at a time, in order.
- * It never reads the clock or randomness, so replaying the command log rebuilds
- * exactly the same state. The service layer (auth, Postgres transactions, outbox)
- * wraps this; the simulator drives it directly.
- *
- * Trust boundary: `accountId` must already be authenticated by the caller.
- * issueCoins / issueUnits / expireOrder are server-only commands; the service
- * layer must never accept them from a client.
+ * It trusts `accountId` (the caller already checked the token). Issuing coins/units and
+ * expiring orders are server-only commands; never accept them from a client.
  */
 export class Engine {
   readonly config: EngineConfig;
@@ -51,7 +46,7 @@ export class Engine {
   readonly trades: Trade[] = [];
   readonly ledger: LedgerEntry[] = [];
   readonly events: EngineEvent[] = [];
-  /** Every command that reached apply(), in order. Replaying it rebuilds state. */
+  /** Every command applied so far. Replay this to rebuild state. */
   readonly commandLog: Command[] = [];
 
   readonly issued = { coins: 0, units: new Map<string, number>() };
@@ -72,7 +67,7 @@ export class Engine {
     this.accounts.set(this.config.feeAccountId, newAccount(this.config.feeAccountId));
   }
 
-  // ------------------------------------------------------------------ entry point
+  // --- entry point
 
   execute(cmd: Command): CommandResult {
     if (typeof cmd.requestKey !== "string" || cmd.requestKey.length === 0 || cmd.requestKey.length > MAX_KEY_LEN) {
@@ -96,9 +91,9 @@ export class Engine {
     return result;
   }
 
-  // ------------------------------------------------------------------ read helpers
+  // --- read helpers
 
-  /** True if this account already sent this request key (so executing it again is a replay). */
+  /** Has this account already used this request key? */
   hasRequest(accountId: string, requestKey: string): boolean {
     return this.requestLog.has(`${accountId}\u0000${requestKey}`);
   }
@@ -120,7 +115,7 @@ export class Engine {
     return this.accounts.get(accountId)?.coins ?? { owned: 0, reserved: 0 };
   }
 
-  // ------------------------------------------------------------------ dispatch
+  // --- dispatch
 
   private apply(cmd: Command): CommandResult {
     if (cmd.accountId.startsWith("SYSTEM_")) return reject("INVALID_ACCOUNT");
@@ -140,7 +135,7 @@ export class Engine {
     }
   }
 
-  // ------------------------------------------------------------------ issuance
+  // --- issuance
 
   private issueCoins(cmd: IssueCoins): CommandResult {
     if (!isIntIn(cmd.amount, 1, this.config.maxIssue)) return reject("INVALID_AMOUNT");
@@ -185,10 +180,10 @@ export class Engine {
     return null;
   }
 
-  // ------------------------------------------------------------------ orders
+  // --- orders
 
   private placeOrder(cmd: PlaceOrder): CommandResult {
-    // ---- validate everything before touching state, so a reject changes nothing
+    // validate everything first so a rejection changes nothing
     if (!isValidMarket(cmd.market)) return reject("INVALID_MARKET");
     if (cmd.side !== "buy" && cmd.side !== "sell") return reject("INVALID_SIDE");
     if (!isIntIn(cmd.limitPrice, 1, this.config.maxPrice)) return reject("INVALID_PRICE");
@@ -208,7 +203,7 @@ export class Engine {
     const book = this.book(cmd.market);
     if (this.wouldSelfTrade(book, cmd)) return reject("SELF_TRADE");
 
-    // ---- accept: reserve, then match. Nothing below can fail.
+    // accepted: reserve, then match. Nothing below can fail.
     const seq = this.nextSeq++;
     const order: Order = {
       id: `o${this.nextOrderNum++}`,
@@ -350,7 +345,7 @@ export class Engine {
     return { ok: true, seq, orderId: order.id, orderState: endState, releasedQty: released };
   }
 
-  // ------------------------------------------------------------------ internals
+  // --- internals
 
   private ensureAccount(id: string): Account {
     let a = this.accounts.get(id);
@@ -386,7 +381,7 @@ export class Engine {
   }
 }
 
-// ------------------------------------------------------------------ helpers
+// --- helpers
 
 function newAccount(id: string): Account {
   return { id, coins: { owned: 0, reserved: 0 }, units: new Map() };
@@ -408,7 +403,7 @@ export function isValidMarket(m: unknown): m is string {
   return typeof m === "string" && MARKET_RE.test(m);
 }
 
-/** Stable JSON with sorted keys, used to fingerprint commands for request-key checks. */
+/** JSON with sorted keys, so the same command always serializes the same way. */
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;

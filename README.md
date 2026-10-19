@@ -4,31 +4,48 @@ A Swift iPhone game that turns photographed objects into collectible fighters, w
 player exchange for trading standardized fighter units, and a market simulator for
 studying liquidity and market-making strategies.
 
-**Status:** exchange engine, Postgres schema and HTTP service (80 tests); market simulator and its
-first study (19 tests); iPhone app with a fully tested Swift core (45 tests, including an
-end-to-end run against the real server). CI runs everything, including the iOS build, on every push.
+**Status:** exchange engine, Postgres schema and HTTP service with price history, market overview,
+leaderboard, Arena, daily rewards and activity feed (115 tests); market simulator and its first study
+(19 tests); iPhone app with a fully tested Swift core (104 tests, including end-to-end runs against
+the real server).
+
+**Arena (async PvP):** players set a defense team; others attack it. The server picks the seed and
+runs every battle with a TypeScript port of the Swift battle engine, then moves Elo ratings in one
+transaction. The phone replays the battle from the seed and checks its event fingerprint against
+the server's. The two engines are pinned to 300 shared golden battles
+([catalog/battle-golden.json](catalog/battle-golden.json)) that both test suites must reproduce exactly.
+
+**Look and feel:** GPU holographic foil (Metal), staged rarity reveals with shockwaves, a unique
+effect for every move, element-lit arenas, synthesized sound effects, haptics, and cards you can
+pick up and spin. The 10 design rules are in [docs/design.md](docs/design.md), with the numbers
+enforced by tests. CI builds the app and screenshots every screen on each push.
 
 ## Repo layout
 
 ```
-docs/matching-rules.md       the spec: units, order rules, settlement, states, invariants
-server/                      TypeScript exchange
-  src/engine/                pure, deterministic matching engine (no I/O, no clock)
-  src/service/exchange.ts    engine + Postgres: one transaction per command, rebuild on failure
-  src/service/auth.ts        bearer-token sessions (only token hashes are stored)
-  src/http/app.ts            HTTP API (Fastify)
-  src/db/                    Postgres / embedded-Postgres adapters, migrations runner
-  src/main.ts                server entry point
-  migrations/                schema, constraints, reconciliation views, command log
-  test/                      engine, randomized, database, service and HTTP tests
-  src/sim/bridge.ts          the engine over stdin/stdout, for the simulator
-sim/                         Python market simulator + market-maker study (see sim/README.md)
-docs/sim-protocol.md         the study's question, model, metrics and pre-registered protocol
-catalog/catalog.json         the 30 fighter types; one file shared by the server and the app
-ios/EverythingFightsKit/     Swift package: all game logic, API client, offline sync (see ios/README.md)
-ios/App/                     SwiftUI app: camera, Apple Vision, on-device language model, screens
-.github/workflows/ci.yml     server, simulator, Swift core on Linux, iOS app on macOS
-ios/                         (next) SwiftUI app
+catalog/                      shared by the server and the app
+  catalog.json                30 fighters, tiers, elements, Arena leagues, daily rewards
+  battle-golden.json          300 fights both battle engines must reproduce exactly
+docs/                         matching rules, simulator protocol, design rules
+server/                       TypeScript
+  src/engine/                 the matching engine (pure, no clock, no I/O)
+  src/game/                   battle engine port + SplitMix64
+  src/service/                exchange (engine + Postgres), arena, claims, daily rewards, activity, market data
+  src/http/app.ts             builds the server
+  src/http/routes/            one file per area: session, account, orders, claims, markets, rewards, arena, admin
+  src/db/                     Postgres / embedded Postgres, migrations runner
+  migrations/                 SQL schema
+  test/                       one test file per area
+sim/                          Python market simulator + market-maker study
+ios/EverythingFightsKit/      Swift package: all game logic, tested on Linux too
+  Sources/.../                Catalog, Fighters, Battle, Arena, Scanning, Collection, Progression,
+                              Rewards, Activity, Watchlist, Network, Sync, Design, Audio, Demo
+ios/App/Sources/              the SwiftUI app
+  App/  Model/  Services/     entry point, AppModel (split by area), camera/Vision/haptics/sound
+  Design/  Components/        visual toolkit (glow, foil, shaders...) and small shared views
+  Features/                   one folder per screen: Scan, Reveal, Collection, Card, Battle,
+                              Arena, Market, Inbox, Rewards, Profile, Onboarding
+.github/workflows/ci.yml      everything, plus iPhone screenshots
 ```
 
 ## Run it
@@ -36,7 +53,7 @@ ios/                         (next) SwiftUI app
 ```bash
 cd server
 npm install
-npm test             # 80 tests
+npm test             # 115 tests
 npm run typecheck
 ```
 
@@ -69,9 +86,21 @@ Set `DATABASE_URL=postgres://...` to use a real Postgres server instead.
 | GET | `/v1/me/events?after=N` | token | Your events after a cursor (dedupe by `eventId`) |
 | POST | `/v1/orders` | token + `Idempotency-Key` | Limit order `{market, side, price, quantity}` |
 | DELETE | `/v1/orders/:id` | token + `Idempotency-Key` | Cancel the unfilled remainder |
+| GET | `/v1/markets` | none | Every market: last price, 24h change and volume, best bid/ask, 24h sparkline |
 | GET | `/v1/markets/:market` | none | Price levels and recent trades (anonymous) |
+| GET | `/v1/markets/:market/history?bucket=3600&limit=48` | none | OHLC candles; empty buckets carry the last close |
+| GET | `/v1/leaderboard?limit=20` | optional token | Top collectors (distinct fighters, then units); your own row when signed in |
 | POST | `/v1/claims/scan` | token | Turn a scan into one tradable unit `{fighterType, claimId}`; daily limit enforced here |
 | GET | `/v1/me/claims` | token | Scan claims left today |
+| GET | `/v1/me/activity` | token | Your trades, rewards and arena fights, newest first |
+| GET | `/v1/rewards/daily` | token | Today's login reward and your streak |
+| POST | `/v1/rewards/daily` | token | Collect it (once a day; retries pay nothing) |
+| GET | `/v1/arena/me` | token | Rating, league, rank, record, defense team, fights left today, recent battles |
+| PUT | `/v1/arena/defense` | token | Set your defense team `{team}` (1-3 fighters you own) |
+| GET | `/v1/arena/opponents` | token | Players near your rating, their teams, and what a win or loss is worth |
+| POST | `/v1/arena/fights` | token + `Idempotency-Key` | Fight `{opponent, team}`; the server picks the seed and runs it |
+| GET | `/v1/arena/fights/:id` | token | One battle (either player), with the seed to replay it |
+| GET | `/v1/arena/leaderboard` | none | Top ratings and the league thresholds |
 | POST | `/v1/admin/issue` | `x-admin-key` | Server-side issuance of coins or units |
 
 A retried request with the same `Idempotency-Key` returns the original result with the

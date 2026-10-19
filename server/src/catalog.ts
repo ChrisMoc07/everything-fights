@@ -17,6 +17,8 @@ export interface Catalog {
   version: number;
   gameplayVersion: number;
   types: CatalogType[];
+  /** Coins for each day of the weekly login streak. */
+  dailyRewards?: number[];
 }
 
 const DEFAULT_PATH = fileURLToPath(new URL("../../catalog/catalog.json", import.meta.url));

@@ -15,8 +15,8 @@ struct GeneratedFlavor {
     var moveNames: [String]
 }
 
-/// Writes card flavor with Apple's on-device language model. It only writes words: names and a
-/// personality line. Stats, rarity and what each move does come from the catalog.
+/// Card names and personality from Apple's on-device model. Words only; stats and moves come
+/// from the catalog.
 @available(iOS 26.0, *)
 struct FoundationModelFlavor: FlavorGenerating {
     static var isAvailable: Bool {
@@ -44,7 +44,7 @@ struct FoundationModelFlavor: FlavorGenerating {
 #endif
 
 enum FlavorFactory {
-    /// The on-device model when this phone supports it and it's ready; otherwise nil (templates).
+    /// The model if this phone has it ready, otherwise nil and we use templates.
     static func primary() -> FlavorGenerating? {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), FoundationModelFlavor.isAvailable { return FoundationModelFlavor() }

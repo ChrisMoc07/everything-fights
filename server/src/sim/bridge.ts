@@ -1,9 +1,6 @@
 /**
- * Engine bridge for the Python market simulator.
- *
- * The simulator must use the exact matching rules the live exchange uses, so instead of
- * re-implementing them in Python it drives this process: one JSON request per line on stdin,
- * one JSON response per line on stdout.
+ * Lets the Python simulator drive the real engine instead of a copy of it.
+ * One JSON request per line on stdin, one JSON response per line on stdout:
  *
  *   {"op":"reset","config":{"feeBps":200}}           -> {"ok":true}
  *   {"op":"exec","cmds":[Command...],"depth":5}      -> {"results":[...],"trades":[...],"books":{...}}
@@ -73,7 +70,7 @@ function handle(req: { op: string; [k: string]: unknown }): unknown {
       for (const id of (req.ids as string[]) ?? []) {
         const a = engine.accounts.get(id);
         const orders = [];
-        // Live orders are exactly the ones resting on a book (scanning books stays fast as history grows).
+        // live orders are exactly the ones resting on a book, and books stay small
         for (const b of engine.books.values()) {
           for (const o of [...b.bids, ...b.asks]) {
             if (o.accountId === id) {

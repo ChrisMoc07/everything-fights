@@ -1,12 +1,7 @@
 import type { Order } from "./types.js";
 
-/**
- * One market's order book. Bids sorted best-first (price desc, seq asc);
- * asks sorted best-first (price asc, seq asc). Index 0 is always the best order.
- *
- * Sorted arrays are simple and correct for a small game exchange. If load tests show
- * this is the bottleneck, swap in price-level maps without changing the engine API.
- */
+// One market's book. Both sides are kept best-first, so index 0 is always the best order.
+// Plain sorted arrays are plenty for a game this size; swap in price-level maps if load tests say so.
 export class OrderBook {
   readonly bids: Order[] = [];
   readonly asks: Order[] = [];

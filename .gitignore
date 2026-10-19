@@ -9,3 +9,6 @@ ios/App/*.xcodeproj/
 ios/.build/
 *.xcuserstate
 DerivedData/
+ios/App/build/
+ios/App/screenshots/
+ios/App/xcodebuild.log

@@ -2,8 +2,8 @@ import UIKit
 import Vision
 import EverythingFightsKit
 
-/// Runs Apple's on-device Vision models on a photo: object labels, plus face/person/text checks
-/// so photos of people or documents are refused. Nothing leaves the phone.
+/// Apple Vision on the photo: what's in it, plus a check for faces, people and text so we can
+/// refuse those. All on the phone.
 struct VisionScanner {
     struct Analysis {
         let labels: [ClassifierLabel]
@@ -39,7 +39,7 @@ struct VisionScanner {
         return Analysis(labels: Array(labels), peopleOrText: faceCount > 0 || humanCount > 0 || characters >= 40)
     }
 
-    /// Every label the classifier on this OS version can produce (used by tests to check the catalog).
+    /// Every label the classifier knows on this iOS version. Tests check the catalog against it.
     static func supportedIdentifiers() throws -> [String] {
         try VNClassifyImageRequest().supportedIdentifiers()
     }

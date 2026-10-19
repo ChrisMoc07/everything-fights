@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Stores the session token in the Keychain, not in plain files or UserDefaults.
+/// The login token goes in the Keychain, not a file or UserDefaults.
 enum Keychain {
     private static let service = "com.christianmoczarny.everythingfights"
 

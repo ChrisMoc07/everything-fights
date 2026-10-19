@@ -23,7 +23,8 @@ async function start(perDay = 3) {
 beforeEach(async () => {
   db = await openDb("pglite:memory");
   await migrate(db);
-  clock = new Date("2026-10-17T15:00:00Z");
+  // the command log stamps claims with the database's clock, so tests run on today's date
+  clock = new Date();
   await start();
 });
 
@@ -96,7 +97,8 @@ describe("scan claims", () => {
     expect(over.statusCode).toBe(429);
     expect(over.json()).toEqual({ error: "SCAN_LIMIT_REACHED" });
     // a refused claim isn't burned: the same id works tomorrow
-    clock = new Date("2026-10-18T00:00:01Z");
+    const now = new Date();
+    clock = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 1));
     expect((await claim(a, "mug", "day1-claim-3")).statusCode).toBe(201);
     expect(await owned(a, "mug_v1")).toBe(4);
   });

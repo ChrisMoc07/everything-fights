@@ -86,10 +86,55 @@ jobs:
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           echo "Simulator: $UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcodebuild test \
             -project EverythingFights.xcodeproj \
             -scheme EverythingFights \
             -destination "id=$UDID" \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild.log | grep -E "error:|warning: .*(deprecated|unused)|Test Case|Executed|BUILD|TEST" || true
           grep -q "TEST SUCCEEDED" xcodebuild.log
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ios/App/xcodebuild.log
+      - name: Screenshot every screen (demo mode, no server needed)
+        if: always() && env.UDID != ''
+        working-directory: ios/App
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/EverythingFights.app
+          [ -d "$APP" ] || { echo "app didn't build, no screenshots"; exit 0; }
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p screenshots
+          shot() {
+            name=$1; wait=$2; shift 2
+            xcrun simctl launch --terminate-running-process "$UDID" com.christianmoczarny.everythingfights -demo YES "$@" > /dev/null
+            sleep "$wait"
+            xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
+          }
+          shot 01-scan 6 -tab 0
+          shot 02-reveal 9 -tab 0 -reveal parrot
+          shot 03-collection 6 -tab 1
+          shot 04-card 6 -tab 1 -detail parrot
+          shot 05-hold-card 7 -tab 1 -inspect parrot
+          shot 06-battle 6 -tab 2 -battleMode quick
+          shot 07-battle-live 9 -tab 2 -battleMode quick -autoFight YES
+          shot 08-arena 6 -tab 2 -battleMode arena
+          shot 09-market 6 -tab 3
+          shot 10-market-chart 7 -tab 3 -marketDetail cactus
+          shot 11-you 6 -tab 4
+          shot 12-inbox 7 -tab 0 -inbox YES
+          ls -la screenshots
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-screenshots
+          path: ios/App/screenshots
+          if-no-files-found: ignore
