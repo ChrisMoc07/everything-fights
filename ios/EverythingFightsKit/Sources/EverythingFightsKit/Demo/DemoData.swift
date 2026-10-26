@@ -52,7 +52,10 @@ public enum DemoData {
         for a in Achievement.all where a.isMet(p.stats, book) { p.achievements[a.id] = now.addingTimeInterval(-86_400) }
         p.selectFrame(.aurora)
         p.mastery = ["cactus": 44, "parrot": 23, "toaster": 12, "cat": 6, "mug": 3]
+        p.looks = ["cactus": CardLook(finish: .prism, flare: .orbit), "parrot": CardLook(finish: .foil, flare: .glimmer)]
         s.progress = p
+        // two fresh finds still wear their NEW tag
+        s.seenTypes = Set(found.map(\.id)).subtracting(["headphones", "skateboard"])
         s.lastSync = now
         return s
     }

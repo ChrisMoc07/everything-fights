@@ -84,3 +84,22 @@ final class TradesAndBonusesTests: XCTestCase {
         XCTAssertNil(blank)
     }
 }
+
+@MainActor
+final class SafetyTests: XCTestCase {
+    func testBlockingHidesTheirOffers() async {
+        let model = AppModel(directory: tempDir(), demo: true)
+        let from = model.offers.waiting.first!.from
+        await model.block(from)
+        XCTAssertFalse(model.offers.waiting.contains { $0.from == from })
+        await model.report(from, reason: .scam)
+        XCTAssertTrue(model.toasts.contains { $0.title == "Report sent" })
+    }
+
+    func testRefusalsReadLikeEnglish() {
+        let model = AppModel(directory: tempDir(), demo: true)
+        XCTAssertEqual(model.describe(APIError.rejected(status: 400, code: "NOTE_NOT_ALLOWED")),
+                       "Notes can't have links, emails, phone numbers or @handles.")
+        XCTAssertEqual(model.describe(APIError.rejected(status: 409, code: "WEIRD_THING")), "Refused: weird thing.")
+    }
+}

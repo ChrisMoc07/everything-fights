@@ -100,6 +100,8 @@ export class Arena {
   readonly config: ArenaConfig;
   private readonly engine: BattleEngine;
   private queue: Promise<unknown> = Promise.resolve();
+  /** Called after each new fight (not replays), e.g. to tell the defender. */
+  onFight?: (o: FightOutcome & { attacker: string }) => Promise<void> | void;
 
   constructor(
     private readonly db: Db,
@@ -195,6 +197,12 @@ export class Arena {
   }
 
   async fight(attacker: string, opponent: string, team: string[], requestKey: string): Promise<{ outcome: FightOutcome; replayed: boolean }> {
+    const r = await this.runFight(attacker, opponent, team, requestKey);
+    if (!r.replayed) await this.onFight?.({ ...r.outcome, attacker });
+    return r;
+  }
+
+  private runFight(attacker: string, opponent: string, team: string[], requestKey: string): Promise<{ outcome: FightOutcome; replayed: boolean }> {
     return this.serial(() =>
       this.db.transaction(async (tx) => {
         const prior = await tx.query<BattleRow>("SELECT * FROM arena_battles WHERE attacker = $1 AND request_key = $2", [attacker, requestKey]);

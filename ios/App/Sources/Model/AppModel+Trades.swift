@@ -62,6 +62,8 @@ extension AppModel {
         offerError = nil
         Haptics.shared.success()
         SoundPlayer.shared.play(.coin)
+        // the first offer is the moment a "they answered" ping makes sense
+        if !hasAskedForNotifications { Task { await askForNotifications() } }
         return true
     }
 
@@ -85,6 +87,11 @@ extension AppModel {
         SoundPlayer.shared.play(.coin)
         celebrate(state.record(.swapped, catalog: catalog))
         save()
+        let gained = offer.view(for: offer.to).youGet.coins
+        if gained > 0 {
+            demoCredit(gained)
+            payout(gained, from: "offer-\(offer.id)")
+        }
         toast("Trade done", offer.view(for: offer.to).youGet.describe(catalog), symbol: "arrow.left.arrow.right.circle.fill", color: Theme.positive)
     }
 

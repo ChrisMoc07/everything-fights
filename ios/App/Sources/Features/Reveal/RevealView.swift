@@ -1,8 +1,9 @@
 import SwiftUI
 import EverythingFightsKit
 
-/// The reveal: rarity color first, a build-up that's longer the rarer it is, then flash,
-/// shockwave, sparks, and the card flips in.
+/// The reveal: the orb climbs through the rarity colors to the real one (sometimes hanging
+/// on the tier below before the last jump), then flash, shockwave, sparks, and the card flips in.
+/// Tap anywhere to skip to the card.
 struct RevealView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -19,6 +20,9 @@ struct RevealView: View {
     @State private var shareImage: Image?
     @State private var started = false
     @State private var shock = 0
+    /// The color the orb is showing right now. Climbs during the charge.
+    @State private var shown: Tier = .common
+    @State private var trembling = false
 
     var body: some View {
         let type = model.catalog.type(card.typeID)!
@@ -29,15 +33,15 @@ struct RevealView: View {
             AuroraBackground(colors: [tint, tint.opacity(0.6), Theme.accentAlt.opacity(0.4)], intensity: phase == .card ? 0.35 : 0.15)
 
             if phase == .charge {
-                chargeOrb(tint: tint, style: style)
+                chargeOrb(tint: Theme.tierColor(shown, model.catalog), style: style)
                     .transition(.scale(scale: 1.6).combined(with: .opacity))
             }
 
             if phase == .card {
                 VStack(spacing: 18) {
                     VStack(spacing: 6) {
-                        Text(isNewType ? "NEW DISCOVERY" : "ANOTHER \(type.name.uppercased())")
-                            .font(.system(size: 13, weight: .black, design: .rounded))
+                        WaveText(text: isNewType ? "NEW DISCOVERY" : "ANOTHER \(type.name.uppercased())",
+                                 font: .system(size: 13, weight: .black, design: .rounded))
                             .tracking(3)
                             .foregroundStyle(tint)
                             .shadow(color: tint.opacity(0.8), radius: 10)
@@ -49,9 +53,11 @@ struct RevealView: View {
                     .opacity(flipped ? 1 : 0)
                     .offset(y: flipped ? 0 : -10)
 
-                    TiltCard(foil: style.foil) {
+                    let look = model.look(for: type)
+                    TiltCard(foil: min(1, style.foil + look.finish.foilBoost)) {
                         FighterCardView(card: card, type: type, photo: model.photos.load(card.photoFilename),
                                         catalog: model.catalog, cardFrame: model.progress.frame)
+                            .cardLook(look, color: Theme.elementColor(type.element))
                     }
                     .underglow(tint, radius: max(style.glowRadius, 10), opacity: max(style.glowOpacity, 0.35), period: style.breathPeriod)
                     .rotation3DEffect(.degrees(flipped ? 0 : 100), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
@@ -112,11 +118,20 @@ struct RevealView: View {
                 .scaleEffect(orb ? 1.0 : 0.25)
                 .blur(radius: 4)
                 .shadow(color: tint, radius: 40)
-            Text(style.ceremony == .full ? "Something rare…" : "Something's here…")
-                .font(.system(.headline, design: .rounded).weight(.heavy))
-                .foregroundStyle(.white.opacity(0.85))
-                .offset(y: 170)
+            VStack(spacing: 6) {
+                Text(shown == .common ? "Something's here…" : "\(shown.displayName.uppercased())…")
+                    .font(.system(.headline, design: .rounded).weight(.heavy))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .id(shown)
+                    .transition(.scale(scale: 1.4).combined(with: .opacity))
+                Text("tap to open").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.45))
+            }
+            .offset(y: 170)
         }
+        // the hang before a last-second upgrade: the orb shivers
+        .offset(x: trembling && !reduceMotion ? 3 : 0)
+        .animation(trembling ? .linear(duration: 0.05).repeatForever(autoreverses: true) : .default, value: trembling)
+        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: shown)
     }
 
     private func run(style: TierStyle) async {
@@ -132,12 +147,31 @@ struct RevealView: View {
         Haptics.shared.play(style.haptic)
         SoundPlayer.shared.play(.revealCharge, volume: Float(min(1, 0.4 + style.charge / 3)))
         withAnimation(.easeIn(duration: style.charge)) { orb = true }
-        try? await Task.sleep(nanoseconds: UInt64(style.charge * 1_000_000_000))
+
+        let script = RevealScript.make(final: style.tier, charge: style.charge, seed: card.id.uuidString)
+        let began = Date()
+        func wait(until t: Double) async {
+            let left = t - Date().timeIntervalSince(began)
+            if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+        }
+        for (i, step) in script.steps.enumerated().dropFirst() {
+            // the last jump in a hang: shiver first
+            if step.fakeOut && step.tier > shown { trembling = true }
+            await wait(until: step.at)
+            guard phase == .charge else { return }
+            trembling = false
+            shown = step.tier
+            Haptics.shared.tap(0.3 + 0.12 * Double(step.tier.order))
+            SoundPlayer.shared.play(.tap, volume: Float(min(1, 0.4 + 0.1 * Double(i))))
+        }
+        await wait(until: script.revealAt)
         reveal(style: style)
     }
 
     private func reveal(style: TierStyle) {
         guard phase == .charge else { return }
+        trembling = false
+        shown = style.tier
         flash = style.ceremony == .quick ? 0.5 : 0.9
         withAnimation(.easeOut(duration: 0.45)) { flash = 0 }
         burstID += 1

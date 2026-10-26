@@ -40,9 +40,18 @@ final class AppModel {
     var offers = OfferInbox()
     var offerError: String?
     var setBonuses: [SetBonus] = []
+    /// Apple said yes but this is a new account: waiting for the player to pick a name.
+    var pendingApple: PendingAppleSignIn?
+    /// Set when a notification is tapped; RootView takes you there and clears it.
+    var deepLink: DeepLink?
+    var notificationsAllowed = false
 
     // celebrations waiting to show
     var toasts: [Toast] = []
+    var payouts: [Payout] = []
+    /// Where coin-earning buttons are on screen. Not observed: it changes as views scroll.
+    @ObservationIgnored var payoutOrigins: [String: CGRect] = [:]
+    var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
     var lastScanRewards: [Reward] = []
 
     // settings
@@ -110,7 +119,8 @@ final class AppModel {
 
     func describe(_ error: Error) -> String {
         switch error as? APIError {
-        case .rejected(_, let code)?: return "Refused: \(code.replacingOccurrences(of: "_", with: " ").lowercased())."
+        case .rejected(_, let code)?:
+            return friendlyError(code) ?? "Refused: \(code.replacingOccurrences(of: "_", with: " ").lowercased())."
         case .unreachable?: return "Can't reach the server at \(serverURL)."
         case .unauthorized?: return "Signed out. Sign in again."
         case .decoding?: return "Unexpected answer from the server."

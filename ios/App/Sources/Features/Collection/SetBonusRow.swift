@@ -26,6 +26,7 @@ struct SetBonusRow: View {
                 }
                 .buttonStyle(GlowButtonStyle(colors: [gold, Color(hex: "#FF8A3D")]))
                 .frame(width: 96)
+                .payoutOrigin("set-\(bonus.id)")
             }
         }
         .padding(12)

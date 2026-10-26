@@ -40,9 +40,17 @@ struct MarketView: View {
                                     ForEach(movers) { m in
                                         NavigationLink(value: m.type) { MoverTile(type: m.type, summary: m.summary) }
                                             .buttonStyle(PressableStyle())
+                                            .scrollTransition(axis: .horizontal) { content, phase in
+                                                content
+                                                    .scaleEffect(phase.isIdentity ? 1 : 0.9)
+                                                    .opacity(phase.isIdentity ? 1 : 0.6)
+                                                    .rotation3DEffect(.degrees(phase.value * -18), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                                            }
                                     }
                                 }
+                                .scrollTargetLayout()
                             }
+                            .scrollTargetBehavior(.viewAligned)
                             .scrollIndicators(.hidden)
                         }
                     }
@@ -99,6 +107,9 @@ struct MarketView: View {
             }
             .sheet(isPresented: $showTrades) { TradesView() }
             .onAppear { if model.route.trades { showTrades = true } }
+            .onChange(of: model.deepLink) { _, link in
+                if link == .offers { showTrades = true; model.deepLink = nil }
+            }
         }
     }
 

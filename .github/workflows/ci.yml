@@ -22,6 +22,19 @@ jobs:
       - run: npm test
         working-directory: server
 
+  image:
+    name: Server image (Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f server/Dockerfile -t everything-fights .
+      - name: Start it and check it answers
+        run: |
+          docker run -d --name ef -p 8080:8080 -e DATABASE_URL=pglite:memory everything-fights
+          for i in $(seq 1 30); do curl -sf localhost:8080/readyz && break; sleep 1; done
+          curl -sf localhost:8080/v1/markets > /dev/null
+          docker logs ef | tail -5
+
   sim:
     name: Market simulator (Python)
     runs-on: ubuntu-latest
@@ -131,6 +144,8 @@ jobs:
           shot 11-you 6 -tab 4
           shot 12-inbox 7 -tab 0 -inbox YES
           shot 13-trades 7 -tab 3 -trades YES
+          shot 14-card-look 6 -tab 1 -detail cactus
+          shot 15-league-road 7 -tab 2 -battleMode arena -road YES
           ls -la screenshots
       - name: Upload screenshots
         if: always()

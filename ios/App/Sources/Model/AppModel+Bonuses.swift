@@ -27,7 +27,8 @@ extension AppModel {
             }
         }
         setBonuses = setBonuses.map { $0.id == set.id ? $0.markedClaimed() : $0 }
-        Haptics.shared.success()
+        demoCredit(set.reward)
+        payout(set.reward, from: "set-\(set.id)")
         SoundPlayer.shared.play(.levelUp)
         toast("\(set.name) complete", "+\(set.reward) coins", symbol: "square.grid.3x2.fill", color: Color(hex: "#E8A400"))
         return set.reward
@@ -53,7 +54,8 @@ extension AppModel {
             }
         }
         season = s.withLast(last.markedClaimed())
-        Haptics.shared.success()
+        demoCredit(last.reward)
+        payout(last.reward, from: "season")
         SoundPlayer.shared.play(.levelUp)
         return last.reward
     }

@@ -48,6 +48,18 @@ struct HoloFoil: View {
     }
 }
 
+/// How far the card holding this view is tilted, -1...1 each way. Zero when it isn't.
+private struct CardTiltKey: EnvironmentKey {
+    static let defaultValue = CGPoint.zero
+}
+
+extension EnvironmentValues {
+    var cardTilt: CGPoint {
+        get { self[CardTiltKey.self] }
+        set { self[CardTiltKey.self] = newValue }
+    }
+}
+
 /// Tilts a card in 3D with the phone, or your finger.
 struct TiltCard<Content: View>: View {
     let foil: Double
@@ -61,6 +73,7 @@ struct TiltCard<Content: View>: View {
         let dy = reduceMotion ? 0 : max(-1, min(1, sensor.y + drag.height / 120))
         let maxDeg = Style.maxTiltDegrees
         content()
+            .environment(\.cardTilt, CGPoint(x: dx, y: dy))
             .holoShader(strength: foil, tilt: CGPoint(x: dx, y: dy))
             .overlay(HoloFoil(strength: foil * 0.6, tiltX: dx, tiltY: dy).clipShape(RoundedRectangle(cornerRadius: 26)))
             .rotation3DEffect(.degrees(dy * maxDeg), axis: (x: -1, y: 0, z: 0), perspective: 0.5)

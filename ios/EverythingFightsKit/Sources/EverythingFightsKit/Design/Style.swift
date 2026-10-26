@@ -86,6 +86,8 @@ public enum Style {
     public static let springResponse = 0.35
     public static let springBounce = 0.3
     public static let maxTiltDegrees = 12.0
+    /// How far (points) a card's photo slides against its frame at full tilt.
+    public static let parallaxDepth = 7.0
 
     public static func color(_ tier: Tier, catalog: Catalog) -> RGB {
         RGB(hex: catalog.info(tier).glow) ?? commonColor

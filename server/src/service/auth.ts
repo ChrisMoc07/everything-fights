@@ -40,3 +40,30 @@ export async function revokeSession(db: Db, authorization: string | undefined): 
   if (!authorization?.startsWith("Bearer ")) return;
   await db.query("DELETE FROM sessions WHERE token_hash = $1", [hash(authorization.slice(7).trim())]);
 }
+
+/** Who already has this name: anyone with a balance, a session or an Apple link. */
+export async function nameTaken(db: Db, exists: (id: string) => boolean, name: string): Promise<boolean> {
+  if (exists(name)) return true;
+  const { rows } = await db.query(
+    `SELECT 1 FROM apple_accounts WHERE lower(player_id) = lower($1)
+     UNION ALL SELECT 1 FROM sessions WHERE lower(account_id) = lower($1) LIMIT 1`,
+    [name],
+  );
+  return rows.length > 0;
+}
+
+/** The player linked to an Apple user id, if any. */
+export async function playerForApple(db: Db, sub: string): Promise<string | null> {
+  const { rows } = await db.query<{ player_id: string }>("SELECT player_id FROM apple_accounts WHERE apple_sub = $1", [sub]);
+  return rows[0]?.player_id ?? null;
+}
+
+/** Links an Apple user id to a new player name. False if the name was taken in the meantime. */
+export async function linkApple(db: Db, sub: string, playerId: string): Promise<boolean> {
+  try {
+    await db.query("INSERT INTO apple_accounts (apple_sub, player_id) VALUES ($1, $2)", [sub, playerId]);
+    return true;
+  } catch {
+    return false;
+  }
+}

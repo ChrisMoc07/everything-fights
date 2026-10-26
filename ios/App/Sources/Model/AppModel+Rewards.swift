@@ -15,6 +15,7 @@ extension AppModel {
         guard let current = daily, !current.claimedToday else { return nil }
         if isDemo {
             daily = DemoData.claimed(current)
+            demoCredit(current.todayAmount)
         } else {
             guard let api else { return nil }
             do {
@@ -29,8 +30,7 @@ extension AppModel {
             me = try? await api.me()
             await refreshActivity()
         }
-        Haptics.shared.success()
-        SoundPlayer.shared.play(.coin)
+        payout(current.todayAmount, from: "daily")
         return current.todayAmount
     }
 

@@ -4,7 +4,7 @@ Two parts:
 
 | Folder | What it is | Where it builds |
 | --- | --- | --- |
-| `EverythingFightsKit/` | All game logic: catalog, scan recognition mapping, fighters, battles, battle effects timing, design system, progression (XP, quests, achievements, streaks, Gauntlet), flavor text + safety checks, collection book, API client, offline sync | Anywhere Swift runs (macOS, Linux, Windows). `swift test` runs 124 tests. |
+| `EverythingFightsKit/` | All game logic: catalog, scan recognition mapping, fighters, battles, battle effects timing, design system, progression (XP, quests, achievements, streaks, Gauntlet), flavor text + safety checks, collection book, API client, offline sync | Anywhere Swift runs (macOS, Linux, Windows). `swift test` runs 143 tests. |
 | `App/` | The SwiftUI app: camera, Apple Vision, on-device language model, screens | Xcode on a Mac |
 
 ## Run the app on your iPhone (on a Mac)
@@ -63,6 +63,14 @@ Scans work offline; claims and trades wait and send when the server is reachable
 
 ## Newest
 
+- **Rewards you can see land:** coins fly from the button to a wallet that counts up.
+- **Card looks:** mastering a fighter unlocks finishes (Foil, Prism, Ink, Gold) and flares
+  (Glimmer, Orbit, Stardust, Krackle) for its card. Pick them on its page.
+- **Reveals that climb:** the orb steps up through the rarity colors, sometimes hanging before the
+  last jump. Tap to skip.
+- **Depth:** card photos sit behind the frame and shift as you tilt; tapping a slot grows it
+  into its page (iOS 18); titles rise in letter by letter; the background flows (iOS 18 mesh).
+- **League road** in the Arena, and NEW tags on finds you haven't opened.
 - **Trades:** the ⇄ button on the Market tab. Offer coins and fighters for another player's,
   with a meter that shows whether the deal is fair at market prices. Accepting swaps both sides
   at once on the server. Tap anyone on the Arena ladder (or long-press an opponent) to see their
@@ -80,7 +88,6 @@ Scans work offline; claims and trades wait and send when the server is reachable
   including people who attacked your defense while you were away. Tap a fight to watch it.
 - **Watchlist and price alerts:** star any fighter, set "tell me above/below X". Alerts pop
   as toasts when prices refresh.
-
 - **Arena:** fight other players' defense teams. The server runs each battle and keeps Elo
   ratings across six leagues (Bronze to Champion); your phone replays the fight from the server's
   seed and shows "Verified" when it matches move for move. Defenses you lost or won while away
@@ -97,7 +104,7 @@ Scans work offline; claims and trades wait and send when the server is reachable
 
 ## Tests
 
-- `EverythingFightsKit`: `swift test` (124 tests; five also run end-to-end against a real server
+- `EverythingFightsKit`: `swift test` (143 tests; five also run end-to-end against a real server
   when `EF_SERVER_URL` is set, including an Arena fight run by the server and replayed here to the
   identical event fingerprint, and a trade offer accepted and swapped on the server). Includes design-rule tests: text contrast, distinct rarity colors,
   ceremony scaling with rarity, haptic rate limits.

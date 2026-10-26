@@ -32,6 +32,8 @@ public struct Progression: Codable, Sendable, Equatable {
     public var frame: CardFrame = .classic
     /// Mastery XP by fighter type id.
     public var mastery: [String: Int] = [:]
+    /// Chosen card finish and flare by fighter type id.
+    public var looks: [String: CardLook] = [:]
 
     public init() {}
 
@@ -47,6 +49,7 @@ public struct Progression: Codable, Sendable, Equatable {
         achievements = try c.decodeIfPresent([String: Date].self, forKey: .achievements) ?? [:]
         frame = (try? c.decodeIfPresent(CardFrame.self, forKey: .frame)) ?? .classic
         mastery = try c.decodeIfPresent([String: Int].self, forKey: .mastery) ?? [:]
+        looks = (try? c.decodeIfPresent([String: CardLook].self, forKey: .looks)) ?? [:]
     }
 
     public var level: Int { TrainerLevel.level(forXP: xp).level }

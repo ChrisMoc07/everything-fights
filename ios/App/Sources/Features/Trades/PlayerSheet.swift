@@ -40,7 +40,12 @@ struct PlayerSheet: View {
             .background(AuroraBackground(colors: [Color(hex: "#7AA2FF"), Theme.accent], intensity: 0.18))
             .navigationTitle(playerID)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() } }
+                if playerID != (model.state.playerID ?? DemoData.playerID) {
+                    ToolbarItem(placement: .topBarTrailing) { SafetyMenu(player: playerID) }
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 if profile != nil && playerID != (model.state.playerID ?? DemoData.playerID) {
                     Button { composing = true } label: { Label("Offer a trade", systemImage: "arrow.left.arrow.right") }

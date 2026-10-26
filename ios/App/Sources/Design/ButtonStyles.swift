@@ -29,17 +29,30 @@ struct GlassCapsuleStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        glass(configuration.label
             .font(.system(.subheadline, design: .rounded).weight(.bold))
             .foregroundStyle(Theme.text)
             .padding(.vertical, 14)
             .padding(.horizontal, 18)
-            .frame(maxWidth: .infinity)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+            .frame(maxWidth: .infinity))
             .scaleEffect(configuration.isPressed ? Style.pressScale : 1)
             .opacity(isEnabled ? 1 : 0.4)
             .animation(.spring(response: Style.springResponse, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+extension GlassCapsuleStyle {
+    /// Real Liquid Glass that reacts to touch on iOS 26; frosted material before that.
+    @ViewBuilder func glass(_ v: some View) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            v.glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            v.background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+        }
+        #else
+        v.background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+        #endif
     }
 }
 

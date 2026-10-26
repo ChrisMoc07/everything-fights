@@ -6,8 +6,14 @@ studying liquidity and market-making strategies.
 
 **Status:** exchange engine, Postgres schema and HTTP service with price history, market overview,
 leaderboard, Arena with weekly seasons, direct player-to-player trades, collection set bonuses, daily
-rewards, public trade binders and activity feed (134 tests); market simulator and its first study (19 tests); iPhone app
-with a fully tested Swift core (124 tests, including end-to-end runs against the real server).
+rewards, public trade binders, Sign in with Apple, push, safety tools and activity feed (157 tests); market simulator and its first study (19 tests); iPhone app
+with a fully tested Swift core (143 tests, including end-to-end runs against the real server).
+
+**Accounts and safety:** Sign in with Apple (the server verifies Apple's RS256 signature, audience,
+expiry and a one-time nonce itself), push notifications over APNs HTTP/2 from a durable outbox
+(new offers, accepted offers, attacks on your defense), per-player and per-address rate limits,
+offer limits per day, a word filter on offer notes, blocking and reporting. Ships as a Docker image
+with `/healthz` and `/readyz`; CI builds the image and checks it answers. See [docs/deploy.md](docs/deploy.md).
 
 **Direct trades:** offer coins and fighters for someone else's. Nothing is locked while an offer is
 open; when it's accepted the matching engine settles both sides in one `swap` command, or refuses if
@@ -59,7 +65,7 @@ ios/App/Sources/              the SwiftUI app
 ```bash
 cd server
 npm install
-npm test             # 134 tests
+npm test             # 157 tests
 npm run typecheck
 ```
 
@@ -85,6 +91,8 @@ Set `DATABASE_URL=postgres://...` to use a real Postgres server instead.
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
+| POST | `/v1/auth/apple` | none | Sign in with Apple `{identityToken, nonce, playerId?}`: checks Apple's signature, audience, expiry and nonce; first sign-in claims a name |
+| GET | `/v1/names/:name` | none | Is this player name free? |
 | POST | `/v1/dev/login` | none (dev only) | Log in as a player id; grants starter coins once |
 | POST | `/v1/logout` | token | Revoke the token |
 | GET | `/v1/me` | token | Coins, holdings, open orders |
@@ -117,7 +125,13 @@ Set `DATABASE_URL=postgres://...` to use a real Postgres server instead.
 | POST | `/v1/offers/:id/accept` | token | Receiver accepts: both sides swap at once (safe to retry) |
 | POST | `/v1/offers/:id/decline` | token | Receiver says no |
 | POST | `/v1/offers/:id/cancel` | token | Sender takes it back |
+| PUT | `/v1/devices` | token | Register this phone for push `{token, sandbox}` |
+| DELETE | `/v1/devices/:token` | token | Stop pushes to this phone |
+| GET | `/v1/blocks` | token | Players you've blocked |
+| PUT / DELETE | `/v1/blocks/:player` | token | Block or unblock (they can't send you offers; they aren't told) |
+| POST | `/v1/reports` | token | Report a player `{player, reason, detail?, offerId?}` |
 | POST | `/v1/admin/issue` | `x-admin-key` | Server-side issuance of coins or units |
+| GET | `/v1/admin/reports` | `x-admin-key` | Most-reported players, with reasons |
 
 A retried request with the same `Idempotency-Key` returns the original result with the
 header `idempotent-replayed: true`; the same key with different contents gets `422`.
@@ -158,6 +172,29 @@ commit, seller inventory not saved, auth skipped, unknown fields silently droppe
 Removing the command queue makes the concurrency test hang rather than fail cleanly, and taking
 the account from the request body is already blocked by strict input validation.
 
+## Load test
+
+`server/bench/loadtest.ts` starts the real HTTP server, signs in 200 players, and has 64 clients
+place and cancel orders as fast as they can for 30 seconds. Then it checks every engine invariant,
+every reconciliation view, and that rebuilding from the command log gives identical state.
+
+Postgres 16 on one machine (same box as the server):
+
+| | writes/s | order p50 | order p99 | commands per transaction |
+|---|---:|---:|---:|---:|
+| one command per transaction | 250 | 249 ms | 349 ms | 1.0 |
+| group commit (current) | 1,123 | 53 ms | 106 ms | 16.9 avg, 35 max |
+
+Group commit: while one transaction is writing, new commands queue up; the next transaction
+applies and writes all of them with one multi-row statement per table, and only then answers
+those callers. Nobody hears "done" before it's on disk, and a failed write fails the whole batch
+and rebuilds memory from the log. Both runs: 0 invariant violations, 0 recon rows, identical rebuild.
+
+```
+cd server
+npx tsx bench/loadtest.ts --db postgres://user@host/db --players 200 --seconds 30 --concurrency 64
+```
+
 ## Design decisions
 
 - **One writer.** One process owns the engine; the `sequencer` row lock also serializes writers.
@@ -176,6 +213,5 @@ the account from the request body is already blocked by strict input validation.
 ## Next
 
 1. Run the app on a real iPhone (needs a Mac; see ios/README.md).
-2. Real sign-in (Sign in with Apple) to replace dev login.
-3. Load test the sequencer and record where it saturates.
-4. Request-log retention policy.
+2. Put the server online (docs/deploy.md) and turn on push with an APNs key.
+3. Request-log retention policy.

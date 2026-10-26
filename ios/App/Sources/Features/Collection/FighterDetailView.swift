@@ -13,9 +13,11 @@ struct FighterDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if let latest = cards.last {
-                    TiltCard(foil: style.foil) {
+                    let look = model.look(for: type)
+                    TiltCard(foil: min(1, style.foil + look.finish.foilBoost)) {
                         FighterCardView(card: latest, type: type, photo: model.photos.load(latest.photoFilename),
                                         catalog: model.catalog, cardFrame: model.progress.frame)
+                            .cardLook(look, color: Theme.elementColor(type.element))
                     }
                     .underglow(tier: type.tier, catalog: model.catalog)
                     .padding(.top, 8)
@@ -62,6 +64,8 @@ struct FighterDetailView: View {
                 .padding(16)
                 .glassCard(cornerRadius: 22, tint: Theme.elementColor(type.element))
 
+                if !cards.isEmpty { CardLookPicker(type: type) }
+
                 if cards.count > 1 {
                     SectionTitle(text: "Your \(type.name) cards", trailing: "\(cards.count)")
                     ScrollView(.horizontal) {
@@ -100,6 +104,7 @@ struct FighterDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(item: $inspecting) { CardInspectView(card: $0) }
         .onAppear {
+            model.markSeen(type)
             if model.route.inspect == type.id, inspecting == nil { inspecting = cards.last }
         }
     }

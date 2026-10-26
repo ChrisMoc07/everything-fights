@@ -40,6 +40,10 @@ public struct APIClient: Sendable {
         }
         switch response.status {
         case 200...299:
+            // 204 and friends: nothing to decode
+            if response.body.isEmpty, let none = NoContent() as? T {
+                return Replayable(value: none, replayed: false)
+            }
             do {
                 let v = try JSONDecoder().decode(T.self, from: response.body)
                 return Replayable(value: v, replayed: response.headers["idempotent-replayed"] == "true")
@@ -56,6 +60,11 @@ public struct APIClient: Sendable {
         default:
             throw APIError.unreachable("HTTP \(response.status)")
         }
+    }
+
+    /// For calls that answer with no body (204).
+    func callNoContent(_ method: String, _ path: String) async throws -> Replayable<NoContent> {
+        try await call(method, path, decoding: NoContent.self)
     }
 
     public func devLogin(playerId: String) async throws -> LoginResponse {

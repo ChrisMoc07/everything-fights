@@ -1,20 +1,76 @@
 import SwiftUI
 import EverythingFightsKit
 
+/// A verified Apple sign-in that still needs a player name.
+struct PendingAppleSignIn: Identifiable, Equatable {
+    let identityToken: String
+    let nonce: String
+    let suggestion: String
+    var id: String { nonce }
+}
+
 extension AppModel {
+    private var anonymousAPI: APIClient? {
+        URL(string: serverURL).map { APIClient(transport: URLSessionTransport(baseURL: $0)) }
+    }
+
+    /// Test servers only (DEV_LOGIN=1).
     func signIn(playerID: String) async {
-        guard let url = URL(string: serverURL) else { lastSyncMessage = "That server address isn't valid."; return }
+        guard let api = anonymousAPI else { lastSyncMessage = "That server address isn't valid."; return }
         do {
-            let login = try await APIClient(transport: URLSessionTransport(baseURL: url)).devLogin(playerId: playerID)
-            token = login.token
-            Keychain.set(login.token, for: "token")
-            state.playerID = login.playerId
-            save()
-            await sync()
-            await refreshDaily()
+            let login = try await api.devLogin(playerId: playerID)
+            await finishLogin(token: login.token, playerID: login.playerId)
         } catch {
             lastSyncMessage = describe(error)
         }
+    }
+
+    /// Apple said yes. Existing players are signed straight in; new ones get the name picker.
+    func signInWithApple(_ c: AppleCredential, nonce: String) async {
+        guard let api = anonymousAPI else { lastSyncMessage = "That server address isn't valid."; return }
+        do {
+            let login = try await api.signInWithApple(identityToken: c.identityToken, nonce: nonce, playerId: nil)
+            await finishLogin(token: login.token, playerID: login.playerId)
+        } catch APIError.rejected(_, "NEEDS_PLAYER_ID") {
+            pendingApple = PendingAppleSignIn(identityToken: c.identityToken, nonce: nonce,
+                                              suggestion: PlayerName.suggest(from: c.givenName))
+        } catch {
+            lastSyncMessage = describe(error)
+        }
+    }
+
+    /// Claims the name for a new Apple account. Returns an error to show, or nil when it worked.
+    func finishAppleSignIn(name: String) async -> String? {
+        guard let p = pendingApple, let api = anonymousAPI else { return "Start again." }
+        guard PlayerName.isValid(name) else { return "3-64 letters, numbers, _ or -." }
+        do {
+            let login = try await api.signInWithApple(identityToken: p.identityToken, nonce: p.nonce, playerId: name)
+            pendingApple = nil
+            await finishLogin(token: login.token, playerID: login.playerId)
+            return nil
+        } catch APIError.rejected(_, "NAME_TAKEN") {
+            return "That name's taken."
+        } catch APIError.rejected(_, "EXPIRED") {
+            pendingApple = nil
+            return "That took too long. Sign in again."
+        } catch {
+            return describe(error)
+        }
+    }
+
+    /// Is a name free? Nil when we can't tell (offline).
+    func nameAvailable(_ name: String) async -> Bool? {
+        guard PlayerName.isValid(name) else { return false }
+        return try? await anonymousAPI?.checkName(name).available
+    }
+
+    private func finishLogin(token newToken: String, playerID: String) async {
+        token = newToken
+        Keychain.set(newToken, for: "token")
+        state.playerID = playerID
+        save()
+        await sync()
+        await refreshDaily()
     }
 
     func signOut() {

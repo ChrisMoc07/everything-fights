@@ -5,6 +5,7 @@ struct CollectionView: View {
     @Environment(AppModel.self) private var model
     private let columns = [GridItem(.adaptive(minimum: 92), spacing: 14)]
     @State private var path: [FighterType] = []
+    @Namespace private var zoom
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -32,8 +33,12 @@ struct CollectionView: View {
                                         SlotView(type: type, state: book.state(of: type),
                                                  photo: model.photos.load(book.cards(of: type.id).last?.photoFilename),
                                                  catalog: model.catalog)
+                                            .overlay(alignment: .topTrailing) {
+                                                if model.state.isNew(type.id) { NewTag().offset(x: 4, y: -6) }
+                                            }
                                     }
                                     .buttonStyle(PressableStyle())
+                                    .zoomSource(type.id, in: zoom)
                                 }
                             }
                             if let bonus = model.setBonus(p.set.id) { SetBonusRow(bonus: bonus) }
@@ -49,7 +54,7 @@ struct CollectionView: View {
             .scrollIndicators(.hidden)
             .background(AuroraBackground(intensity: 0.22))
             .navigationTitle("Collection")
-            .navigationDestination(for: FighterType.self) { FighterDetailView(type: $0) }
+            .navigationDestination(for: FighterType.self) { FighterDetailView(type: $0).zoomDestination($0.id, in: zoom) }
             .refreshable { await model.refreshSetBonuses() }
             .task { await model.refreshSetBonuses() }
         }

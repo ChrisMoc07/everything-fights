@@ -199,8 +199,7 @@ struct BattlePlayback: View {
         return VStack(spacing: 16) {
             Spacer()
             VStack(spacing: 14) {
-                Text(draw ? "DRAW" : (won ? "VICTORY" : "DEFEAT"))
-                    .font(Theme.display(46))
+                WaveText(text: draw ? "DRAW" : (won ? "VICTORY" : "DEFEAT"))
                     .foregroundStyle(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
                     .shadow(color: colors[0].opacity(0.6), radius: 16)
                 HStack(spacing: 10) {

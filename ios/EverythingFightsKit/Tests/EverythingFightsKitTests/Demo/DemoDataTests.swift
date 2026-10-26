@@ -75,4 +75,12 @@ final class DemoDataTests: XCTestCase {
         let accepted = box.waiting[0].with(status: .accepted)
         XCTAssertEqual(box.replacing(accepted).waiting.count, box.waiting.count - 1)
     }
+
+    func testDemoShowsOffLooksAndAFewNewTags() {
+        let s = DemoData.state(catalog: catalog)
+        XCTAssertNotEqual(s.progress.look(for: "cactus"), .plain, "the screenshot card wears a finish")
+        XCTAssertEqual(s.progress.look(for: "cactus"), s.progress.looks["cactus"], "and it's actually unlocked")
+        XCTAssertEqual(s.progress.look(for: "parrot"), s.progress.looks["parrot"])
+        XCTAssertEqual(s.newTypeCount, 2)
+    }
 }

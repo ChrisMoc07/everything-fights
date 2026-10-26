@@ -1,8 +1,10 @@
 import SwiftUI
 import EverythingFightsKit
 
-/// The front of a card. Doesn't read the environment, so the share image looks exactly like the screen.
+/// The front of a card. The only thing it reads from the environment is the tilt (zero for
+/// the share image), so the share image looks exactly like the screen.
 struct FighterCardView: View {
+    @Environment(\.cardTilt) private var tilt
     let card: PersonalCard
     let type: FighterType
     let photo: UIImage?
@@ -59,12 +61,17 @@ struct FighterCardView: View {
             ZStack {
                 Theme.elementGradient(type.element)
                 if let photo {
+                    // the photo sits deeper than the frame: it slides the other way as the card tilts
                     Image(uiImage: photo).resizable().scaledToFill()
+                        .scaleEffect(1.08)
+                        .offset(x: -tilt.x * Style.parallaxDepth, y: -tilt.y * Style.parallaxDepth)
                 } else {
                     Image(systemName: Theme.elementSymbol(type.element))
                         .font(.system(size: 76, weight: .bold))
                         .foregroundStyle(.white.opacity(0.9))
-                        .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                        .shadow(color: .black.opacity(0.3), radius: 8 + 6 * abs(tilt.x), x: -tilt.x * 8, y: 4 - tilt.y * 8)
+                        // the emblem floats above the art: it moves with the tilt
+                        .offset(x: tilt.x * Style.parallaxDepth * 0.6, y: tilt.y * Style.parallaxDepth * 0.6)
                 }
             }
             .frame(height: 220)

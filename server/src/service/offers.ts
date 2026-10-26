@@ -2,7 +2,10 @@ import type { Catalog } from "../catalog.js";
 import { marketFor } from "../catalog.js";
 import type { Db } from "../db/db.js";
 import type { Bundle } from "../engine/index.js";
+import type { Notifier } from "../push/notifier.js";
 import type { Exchange } from "./exchange.js";
+import type { Safety } from "./safety.js";
+import type { TextGuard } from "./textguard.js";
 
 /** What one side puts on the table. Fighters are catalog ids, not markets. */
 export interface Stake {
@@ -34,6 +37,8 @@ export type OfferError =
   | "OFFER_NOT_FOUND"
   | "OFFER_NOT_OPEN"
   | "REQUEST_KEY_REUSED"
+  | "OFFER_LIMIT_REACHED"
+  | "NOTE_NOT_ALLOWED"
   | "INSUFFICIENT_COINS"
   | "INSUFFICIENT_UNITS"
   | "COUNTERPARTY_INSUFFICIENT";
@@ -49,11 +54,20 @@ export interface OfferLimits {
   ttlHours: number;
   /** Open outgoing offers per player. */
   maxOpen: number;
+  /** Offers a player can send in 24 hours. */
+  maxPerDay: number;
   maxCoins: number;
   maxPerFighter: number;
 }
 
-const DEFAULTS: OfferLimits = { ttlHours: 72, maxOpen: 10, maxCoins: 1_000_000, maxPerFighter: 100 };
+const DEFAULTS: OfferLimits = { ttlHours: 72, maxOpen: 10, maxPerDay: 30, maxCoins: 1_000_000, maxPerFighter: 100 };
+
+/** Optional checks wired in by the server: blocks and note filtering. */
+export interface OfferGuards {
+  safety?: Safety;
+  notes?: TextGuard;
+  notifier?: Notifier;
+}
 
 interface Row {
   id: number;
@@ -87,6 +101,7 @@ export class Offers {
     private readonly catalog: Catalog,
     private readonly now: () => Date = () => new Date(),
     limits: Partial<OfferLimits> = {},
+    private readonly guards: OfferGuards = {},
   ) {
     this.limits = { ...DEFAULTS, ...limits };
   }
@@ -154,6 +169,9 @@ export class Offers {
 
       if (input.to === from) throw new OfferRejected("SELF_OFFER");
       if (!this.exchange.state.accounts.has(input.to)) throw new OfferRejected("PLAYER_NOT_FOUND");
+      // a block looks the same as a missing player, so nobody learns they were blocked
+      if (await this.guards.safety?.between(from, input.to)) throw new OfferRejected("PLAYER_NOT_FOUND");
+      if (note && this.guards.notes?.check(note)) throw new OfferRejected("NOTE_NOT_ALLOWED");
       const give = this.bundle(input.give);
       const want = this.bundle(input.want);
       if (give.coins === 0 && want.coins === 0 && !Object.keys(give.units).length && !Object.keys(want.units).length) {
@@ -168,6 +186,11 @@ export class Offers {
         [from, now],
       );
       if (Number(open.rows[0]?.n ?? 0) >= this.limits.maxOpen) throw new OfferRejected("TOO_MANY_OFFERS");
+      const today = await this.db.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM trade_offers WHERE from_player = $1 AND created_at > $2",
+        [from, new Date(now.getTime() - 86_400_000)],
+      );
+      if (Number(today.rows[0]?.n ?? 0) >= this.limits.maxPerDay) throw new OfferRejected("OFFER_LIMIT_REACHED");
 
       const expires = new Date(now.getTime() + this.limits.ttlHours * 3_600_000);
       const { rows } = await this.db.query<Row>(
@@ -175,7 +198,11 @@ export class Offers {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
         [from, input.to, requestKey, JSON.stringify(input.give), JSON.stringify(input.want), note, now, expires],
       );
-      return { offer: this.view(rows[0]!), replayed: false };
+      const offer = this.view(rows[0]!);
+      await this.guards.notifier?.notify(input.to, "offer", `${from} sent you an offer`, `${describe(input.give)} for ${describe(input.want)}`, {
+        offerId: offer.id,
+      });
+      return { offer, replayed: false };
     });
   }
 
@@ -205,6 +232,7 @@ export class Offers {
       const r = await this.load(id);
       if (!r || r.to_player !== player) throw new OfferRejected("OFFER_NOT_FOUND");
       const v = this.view(r);
+      if (v.status === "open" && (await this.guards.safety?.between(r.from_player, player))) throw new OfferRejected("OFFER_NOT_OPEN");
       if (v.status === "accepted") {
         if (r.status !== "accepted") return { offer: await this.close(id, "accepted"), replayed: true };
         return { offer: v, replayed: true };
@@ -228,7 +256,9 @@ export class Offers {
         }
         throw new OfferRejected("BAD_OFFER");
       }
-      return { offer: await this.close(id, "accepted"), replayed: false };
+      const done = await this.close(id, "accepted");
+      await this.guards.notifier?.notify(r.from_player, "offer_accepted", `${player} took your offer`, "The trade went through.", { offerId: id });
+      return { offer: done, replayed: false };
     });
   }
 
@@ -252,6 +282,13 @@ export class Offers {
       return this.close(id, status);
     });
   }
+}
+
+/** "2 mug, 50 coins" for a notification. Ids, not names: the server has no display names. */
+function describe(s: Stake): string {
+  const parts = Object.entries(s.fighters).map(([id, n]) => (n === 1 ? id.replace(/_/g, " ") : `${n} ${id.replace(/_/g, " ")}`));
+  if (s.coins > 0) parts.push(`${s.coins} coins`);
+  return parts.length ? parts.join(", ") : "nothing";
 }
 
 function sameStake(a: Stake, b: Stake): boolean {

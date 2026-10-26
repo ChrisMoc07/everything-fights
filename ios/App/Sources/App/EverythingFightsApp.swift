@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct EverythingFightsApp: App {
+    @UIApplicationDelegateAdaptor(PushDelegate.self) private var pushDelegate
     @State private var model = AppModel()
     @State private var tilt = TiltSensor()
 
@@ -26,7 +27,9 @@ struct EverythingFightsApp: App {
                 .fontDesign(.rounded)
                 .task {
                     SoundPlayer.shared.prepare()
+                    model.listenForPush()
                     await model.refreshAll()
+                    await model.refreshNotificationStatus()
                 }
         }
     }

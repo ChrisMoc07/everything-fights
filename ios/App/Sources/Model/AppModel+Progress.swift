@@ -35,7 +35,10 @@ extension AppModel {
             case let .frameUnlocked(f):
                 toast("New card frame", f.displayName, symbol: "rectangle.portrait.on.rectangle.portrait.angled.fill", color: Color(hex: "#8A5CF6"))
             case let .mastery(type, level):
-                toast("\(type.name): \(Mastery.title(level))", "Mastery \(String(repeating: "★", count: level))",
+                let u = Progression.unlocks(atMasteryLevel: level)
+                let names = u.finishes.map { "\($0.displayName) finish" } + u.flares.map { "\($0.displayName) flare" }
+                toast("\(type.name): \(Mastery.title(level))",
+                      names.isEmpty ? "Mastery \(String(repeating: "★", count: level))" : "Unlocked: " + names.joined(separator: ", "),
                       symbol: "star.circle.fill", color: Theme.elementColor(type.element))
                 SoundPlayer.shared.play(.questDone)
             }
@@ -55,6 +58,20 @@ extension AppModel {
     }
 
     var scanXP: Int { xpIn(lastScanRewards) }
+
+    /// Opened its page, so it isn't NEW any more.
+    func markSeen(_ type: FighterType) {
+        guard state.isNew(type.id) else { return }
+        state.markSeen(type.id)
+        save()
+    }
+
+    func setLook(_ look: CardLook, for type: FighterType) {
+        state.progress.setLook(look, for: type.id)
+        save()
+    }
+
+    func look(for type: FighterType) -> CardLook { state.progress.look(for: type.id) }
 
     func selectFrame(_ f: CardFrame) {
         state.progress.selectFrame(f)

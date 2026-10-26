@@ -3,26 +3,12 @@ import EverythingFightsKit
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var playerID = ""
     @State private var confirmReset = false
 
     var body: some View {
         @Bindable var model = model
         Form {
-            Section("Account") {
-                if model.isSignedIn {
-                    LabeledContent("Player", value: model.state.playerID ?? "?")
-                    Button("Sync now") { Task { await model.sync() } }.disabled(model.isSyncing)
-                    Button("Sign out", role: .destructive) { model.signOut() }
-                } else {
-                    TextField("Player name (3-64 letters, numbers, _ or -)", text: $playerID)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    Button("Sign in to test server") { Task { await model.signIn(playerID: playerID) } }
-                        .disabled(playerID.count < 3)
-                }
-                if let msg = model.lastSyncMessage { Text(msg).font(.caption).foregroundStyle(.secondary) }
-            }
+            AccountSection()
             Section {
                 TextField("http://192.168.1.20:3000", text: $model.serverURL)
                     .keyboardType(.URL)
@@ -33,6 +19,17 @@ struct SettingsView: View {
                 Text("Server")
             } footer: {
                 Text("Run the server on your computer with HOST=0.0.0.0 and use its Wi-Fi address here.")
+            }
+            Section {
+                if model.notificationsAllowed {
+                    Label("On", systemImage: "bell.badge.fill")
+                } else {
+                    Button("Turn on notifications") { Task { await model.askForNotifications() } }
+                }
+            } header: {
+                Text("Notifications")
+            } footer: {
+                Text("Offers, accepted trades and attacks on your defense. To turn them off, use the iPhone's Settings app.")
             }
             Section("Feel") {
                 Toggle("Haptics", isOn: Binding(get: { model.hapticsOn }, set: { model.setHaptics($0) }))

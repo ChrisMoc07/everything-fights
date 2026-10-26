@@ -45,4 +45,7 @@ export function adminRoutes({ app, opts, exchange, send }: Ctx) {
       return send(reply, r, 201);
     },
   );
+
+  // Most-reported players, for moderation.
+  app.get("/v1/admin/reports", { preHandler: requireAdmin }, async () => ({ players: (await opts.safety?.summary()) ?? [] }));
 }

@@ -39,7 +39,8 @@ struct CardInspectView: View {
                 ZStack {
                     FighterCardView(card: card, type: type, photo: model.photos.load(card.photoFilename), catalog: model.catalog,
                                     cardFrame: model.progress.frame)
-                        .holoShader(strength: style.foil, tilt: tilt)
+                        .cardLook(model.look(for: type), color: Theme.elementColor(type.element))
+                        .holoShader(strength: min(1, style.foil + model.look(for: type).finish.foilBoost), tilt: tilt)
                         .overlay(HoloFoil(strength: style.foil * 0.5, tiltX: tilt.x, tiltY: tilt.y).clipShape(RoundedRectangle(cornerRadius: 26)))
                         .opacity(back ? 0 : 1)
                     CardBackView(type: type, card: card, catalog: model.catalog, frame: model.progress.frame)

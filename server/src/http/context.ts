@@ -5,7 +5,10 @@ import type { CommandResult, RejectCode } from "../engine/index.js";
 import { authenticate } from "../service/auth.js";
 import type { Arena } from "../service/arena.js";
 import type { ClaimLedger } from "../service/claims.js";
+import type { AppleVerifier } from "../service/apple.js";
 import type { Offers } from "../service/offers.js";
+import type { Notifier } from "../push/notifier.js";
+import type { Safety } from "../service/safety.js";
 import type { DailyRewards } from "../service/rewards.js";
 import type { Seasons } from "../service/seasons.js";
 import type { CollectionSets } from "../service/sets.js";
@@ -26,6 +29,14 @@ export interface AppOptions {
   offers?: Offers;
   seasons?: Seasons;
   sets?: CollectionSets;
+  safety?: Safety;
+  notifier?: Notifier;
+  /** Per-minute request limits. Off when not set. */
+  rateLimit?: { perMinute: number; anonymousPerMinute: number; now?: () => number };
+  /** Turns on POST /v1/auth/apple. */
+  apple?: AppleVerifier;
+  /** Trust X-Forwarded-For from a load balancer in front of us. */
+  trustProxy?: boolean;
   /** Injectable clock for tests. */
   now?: () => Date;
   logger?: boolean;

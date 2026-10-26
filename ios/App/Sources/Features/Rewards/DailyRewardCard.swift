@@ -40,6 +40,7 @@ struct DailyRewardCard: View {
                 }
                 .buttonStyle(GlowButtonStyle(colors: [gold, Color(hex: "#FF8A3D")]))
                 .disabled(claiming)
+                .payoutOrigin("daily")
             }
         }
         .padding(16)

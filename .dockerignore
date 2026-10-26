@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+server/data*
+ios
+sim
+docs
+.git
+.github

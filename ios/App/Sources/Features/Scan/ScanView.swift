@@ -41,6 +41,9 @@ struct ScanView: View {
             .navigationTitle("Everything Fights")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { InboxButton(open: $inboxOpen) } }
             .sheet(isPresented: $inboxOpen) { InboxView() }
+            .onChange(of: model.deepLink) { _, link in
+                if link == .inbox { inboxOpen = true; model.deepLink = nil }
+            }
             .refreshable { await model.refreshAll() }
             .sheet(isPresented: $showCamera) {
                 CameraPicker { image in

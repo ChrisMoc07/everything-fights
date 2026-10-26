@@ -20,6 +20,7 @@ struct OfferCard: View {
                     .lineLimit(1)
                 Spacer()
                 Pill(text: statusText, color: tint)
+                if v.incoming { SafetyMenu(player: v.other, offerId: offer.id) }
             }
             HStack(alignment: .top, spacing: 12) {
                 side("You give", v.youGive)
@@ -42,6 +43,7 @@ struct OfferCard: View {
                             if busy { ProgressView().tint(.white) } else { Label("Accept", systemImage: "checkmark") }
                         }
                         .buttonStyle(GlowButtonStyle(colors: [Theme.positive, Color(hex: "#22D3EE")]))
+                        .payoutOrigin("offer-\(offer.id)")
                     } else {
                         if let exp = offer.expiresDate {
                             Text("Expires in \(countdown(from: Date(), to: exp))").font(.caption).foregroundStyle(Theme.textSecondary)

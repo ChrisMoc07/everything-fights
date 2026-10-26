@@ -12,6 +12,7 @@ struct RootView: View {
                 .tag(0)
             CollectionView()
                 .tabItem { Label("Collection", systemImage: "square.grid.3x3.fill") }
+                .badge(model.state.newTypeCount)
                 .tag(1)
             BattleView()
                 .tabItem { Label("Battle", systemImage: "bolt.fill") }
@@ -31,7 +32,13 @@ struct RootView: View {
             SoundPlayer.shared.play(.tap, volume: 0.35)
         }
         .onAppear { if model.isDemo { tab = model.route.tab } }
+        .onChange(of: model.deepLink) { _, link in
+            guard let link else { return }
+            // the Market tab opens Trades, the Scan tab opens the inbox
+            tab = link == .offers ? 3 : 0
+        }
         .overlay(alignment: .top) { ToastOverlay() }
+        .overlay { CoinFlightOverlay() }
         .fullScreenCover(isPresented: Binding(get: { !model.state.onboarded }, set: { _ in })) {
             OnboardingView()
         }

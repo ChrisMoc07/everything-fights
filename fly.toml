@@ -1,0 +1,26 @@
+# Fly.io config. First time: see docs/deploy.md.
+app = "everything-fights"
+primary_region = "ord"
+
+[build]
+  dockerfile = "server/Dockerfile"
+
+[env]
+  APPLE_BUNDLE_ID = "com.christianmoczarny.everythingfights"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    path = "/readyz"
+    interval = "15s"
+    timeout = "3s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -15,6 +15,8 @@ public struct GameState: Codable, Sendable, Equatable {
     public var gauntlet: GauntletRun?
     public var onboarded = false
     public var watchlist = Watchlist()
+    /// Fighter types you've opened since finding them. The rest wear a NEW tag.
+    public var seenTypes: Set<String> = []
 
     public init() {}
 
@@ -33,6 +35,8 @@ public struct GameState: Codable, Sendable, Equatable {
         gauntlet = try c.decodeIfPresent(GauntletRun.self, forKey: .gauntlet)
         onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? !cards.isEmpty
         watchlist = try c.decodeIfPresent(Watchlist.self, forKey: .watchlist) ?? Watchlist()
+        // older saves: everything they already had counts as seen
+        seenTypes = try c.decodeIfPresent(Set<String>.self, forKey: .seenTypes) ?? Set(cards.map(\.typeID))
         schema = 2
     }
 
@@ -71,6 +75,15 @@ public struct GameState: Codable, Sendable, Equatable {
     public mutating func discardDraft(_ id: UUID) {
         actions.removeAll { $0.id == id && $0.status == .draft }
     }
+
+    /// Found but not looked at yet.
+    public func isNew(_ typeID: String) -> Bool {
+        !seenTypes.contains(typeID) && cards.contains { $0.typeID == typeID }
+    }
+
+    public var newTypeCount: Int { Set(cards.map(\.typeID)).subtracting(seenTypes).count }
+
+    public mutating func markSeen(_ typeID: String) { seenTypes.insert(typeID) }
 
     public var queued: [PendingAction] { actions.filter { $0.status == .queued } }
     public var drafts: [PendingAction] { actions.filter { $0.status == .draft } }

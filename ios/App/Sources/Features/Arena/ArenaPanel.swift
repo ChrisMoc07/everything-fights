@@ -10,6 +10,7 @@ struct ArenaPanel: View {
     @State private var showBoard = false
     @State private var offerTo: String?
     @State private var viewing: String?
+    @State private var showRoad = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -30,11 +31,13 @@ struct ArenaPanel: View {
                 Label(err, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.orange)
             }
         }
+        .onAppear { if model.route.road { showRoad = true } }
         .task {
             await model.refreshArena()
             await model.refreshSeason()
         }
         .sheet(isPresented: $showBoard) { ArenaLeaderboardView() }
+        .sheet(isPresented: $showRoad) { LeagueRoadView(rating: model.arena?.rating ?? model.catalog.arena.startRating) }
         .sheet(item: Binding(get: { offerTo.map(Recipient.init) }, set: { offerTo = $0?.id })) {
             OfferComposer(draft: OfferDraft(to: $0.id))
         }
@@ -78,6 +81,10 @@ struct ArenaPanel: View {
                 Text(next.map { "\($0.needed) to \($0.league.name)" } ?? "Top league").font(.caption.weight(.semibold))
                 Spacer()
                 Text("\(p.fightsLeftToday) fights left today").font(.caption.monospacedDigit()).foregroundStyle(Theme.textSecondary)
+                Button { showRoad = true } label: { Image(systemName: "point.topleft.down.to.point.bottomright.curvepath.fill") }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(c)
+                    .accessibilityLabel("League road")
                 Button { showBoard = true } label: { Image(systemName: "trophy.fill") }
                     .buttonStyle(.borderless)
                     .foregroundStyle(c)
