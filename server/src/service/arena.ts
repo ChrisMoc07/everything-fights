@@ -18,6 +18,7 @@ export interface ArenaConfig {
   minRating: number;
   fightsPerDay: number;
   leagues: League[];
+  season?: import("./seasons.js").SeasonConfig;
 }
 
 export type ArenaError =
@@ -311,6 +312,12 @@ export class Arena {
         at: new Date(b.created_at).toISOString(),
       })),
     };
+  }
+
+  /** Rating and record only, for someone else's profile. Null if they've never played. */
+  async summary(player: string) {
+    const r = await this.row(this.db, player);
+    return r ? { rating: r.rating, league: this.league(r.rating).id, wins: r.wins, losses: r.losses } : null;
   }
 
   async leaderboard(limit: number) {

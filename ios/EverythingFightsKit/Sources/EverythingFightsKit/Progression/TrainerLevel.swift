@@ -19,5 +19,6 @@ public enum TrainerLevel {
         public static let order = 10
         public static let gauntletFloor = 15
         public static let arenaWin = 25
+        public static let swap = 25
     }
 }

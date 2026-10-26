@@ -11,10 +11,12 @@ struct DemoRoute {
     var reveal: String?
     var autoFight = false
     var inbox = false
+    var trades = false
 
     static func fromLaunchArguments(_ d: UserDefaults = .standard) -> DemoRoute {
         DemoRoute(tab: d.integer(forKey: "tab"), battleMode: d.string(forKey: "battleMode"), detail: d.string(forKey: "detail"),
                   inspect: d.string(forKey: "inspect"), marketDetail: d.string(forKey: "marketDetail"),
-                  reveal: d.string(forKey: "reveal"), autoFight: d.bool(forKey: "autoFight"), inbox: d.bool(forKey: "inbox"))
+                  reveal: d.string(forKey: "reveal"), autoFight: d.bool(forKey: "autoFight"), inbox: d.bool(forKey: "inbox"),
+                  trades: d.bool(forKey: "trades"))
     }
 }

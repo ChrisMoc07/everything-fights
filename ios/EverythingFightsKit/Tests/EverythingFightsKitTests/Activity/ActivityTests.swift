@@ -36,4 +36,19 @@ final class ActivityTests: XCTestCase {
         XCTAssertEqual(feed.items.map(\.kind), [.trade, .reward, .arena])
         XCTAssertEqual(feed.items[1].describe(catalog).detail, "+20 coins")
     }
+
+    func testSwapsAndUnknownKinds() throws {
+        let json = """
+        {"items":[{"id":"swap:1","at":"2026-10-19T10:00:00.000Z","kind":"swap","with":"bob","gave":{"coins":0,"fighters":{"mug":2}},
+        "got":{"coins":15,"fighters":{"cat":1}},"offerId":1},
+        {"id":"x","at":"2026-10-19T09:00:00.000Z","kind":"hologram"},
+        {"id":"reward:set:me:kitchen","at":"2026-10-19T08:00:00.000Z","kind":"reward","source":"set","coins":150}]}
+        """
+        let feed = try JSONDecoder().decode(ActivityFeed.self, from: Data(json.utf8))
+        XCTAssertEqual(feed.items.map(\.kind), [.swap, .other, .reward], "an unknown kind doesn't break the feed")
+        let swap = feed.items[0].describe(catalog)
+        XCTAssertEqual(swap.title, "Traded with bob")
+        XCTAssertEqual(swap.detail, "Gave 2 × Mug · got Cat, 15 coins")
+        XCTAssertEqual(feed.items[2].describe(catalog).title, "Set complete")
+    }
 }

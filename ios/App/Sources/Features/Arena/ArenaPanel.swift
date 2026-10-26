@@ -8,6 +8,8 @@ struct ArenaPanel: View {
     let onFight: (BattleView.Match) -> Void
     @State private var busy: String?
     @State private var showBoard = false
+    @State private var offerTo: String?
+    @State private var viewing: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -15,6 +17,7 @@ struct ArenaPanel: View {
                 signedOut
             } else if let p = model.arena {
                 header(p)
+                if let s = model.season { SeasonCard(status: s) }
                 defense(p)
                 opponents
                 if !p.recent.isEmpty { history(p) }
@@ -27,8 +30,17 @@ struct ArenaPanel: View {
                 Label(err, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.orange)
             }
         }
-        .task { await model.refreshArena() }
+        .task {
+            await model.refreshArena()
+            await model.refreshSeason()
+        }
         .sheet(isPresented: $showBoard) { ArenaLeaderboardView() }
+        .sheet(item: Binding(get: { offerTo.map(Recipient.init) }, set: { offerTo = $0?.id })) {
+            OfferComposer(draft: OfferDraft(to: $0.id))
+        }
+        .sheet(item: Binding(get: { viewing.map(Recipient.init) }, set: { viewing = $0?.id })) {
+            PlayerSheet(playerID: $0.id)
+        }
     }
 
     private var signedOut: some View {
@@ -137,6 +149,10 @@ struct ArenaPanel: View {
                 }
                 .padding(12)
                 .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .contextMenu {
+                    Button { viewing = o.playerId } label: { Label("See their binder", systemImage: "person.crop.rectangle.stack") }
+                    Button { offerTo = o.playerId } label: { Label("Offer a trade", systemImage: "arrow.left.arrow.right") }
+                }
             }
         }
         .padding(16)
@@ -174,6 +190,8 @@ struct ArenaPanel: View {
         .padding(16)
         .glassCard(cornerRadius: 24)
     }
+
+    private struct Recipient: Identifiable { let id: String }
 
     private func fight(_ o: ArenaOpponent) async {
         busy = o.playerId

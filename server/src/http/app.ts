@@ -5,7 +5,10 @@ import { adminRoutes } from "./routes/admin.js";
 import { arenaRoutes } from "./routes/arena.js";
 import { claimRoutes } from "./routes/claims.js";
 import { marketRoutes } from "./routes/markets.js";
+import { offerRoutes } from "./routes/offers.js";
 import { orderRoutes } from "./routes/orders.js";
+import { playerRoutes } from "./routes/players.js";
+import { progressRoutes } from "./routes/progress.js";
 import { rewardRoutes } from "./routes/rewards.js";
 import { sessionRoutes } from "./routes/session.js";
 
@@ -37,6 +40,9 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   marketRoutes(ctx);
   rewardRoutes(ctx);
   arenaRoutes(ctx);
+  progressRoutes(ctx);
+  offerRoutes(ctx);
+  playerRoutes(ctx);
   adminRoutes(ctx);
   return app;
 }

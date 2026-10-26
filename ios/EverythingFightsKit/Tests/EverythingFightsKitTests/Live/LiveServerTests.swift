@@ -178,4 +178,67 @@ final class LiveServerTests: XCTestCase {
         XCTAssertEqual(Set(feed.compactMap(\.source)), ["starter", "daily"])
         XCTAssertTrue(feed.allSatisfy { $0.date != nil })
     }
+
+    func testTradeOfferSetBonusAndSeasonAgainstTheRealServer() async throws {
+        let run = UUID().uuidString.prefix(8).lowercased()
+        let alice = try await client("offer_a_\(run)")
+        let bob = try await client("offer_b_\(run)")
+        _ = try await alice.claimScan(fighterType: "mug", claimId: "mug1-\(run)")
+        _ = try await alice.claimScan(fighterType: "mug", claimId: "mug2-\(run)")
+        _ = try await bob.claimScan(fighterType: "cat", claimId: "cat1-\(run)")
+
+        // alice offers two mugs and 25 coins for bob's cat
+        let sent = try await alice.sendOffer(to: "offer_b_\(run)", give: Stake(coins: 25, fighters: ["mug": 2]),
+                                             want: Stake(fighters: ["cat": 1]), note: "deal?", key: "offer-\(run)")
+        XCTAssertEqual(sent.value.status, .open)
+        let retried = try await alice.sendOffer(to: "offer_b_\(run)", give: Stake(coins: 25, fighters: ["mug": 2]),
+                                                want: Stake(fighters: ["cat": 1]), note: "deal?", key: "offer-\(run)")
+        XCTAssertTrue(retried.replayed)
+        XCTAssertEqual(retried.value.id, sent.value.id)
+
+        let inbox = try await bob.offers()
+        XCTAssertEqual(inbox.waiting.map(\.id), [sent.value.id])
+        let accepted = try await bob.acceptOffer(sent.value.id)
+        XCTAssertEqual(accepted.value.status, .accepted)
+        let again = try await bob.acceptOffer(sent.value.id)
+        XCTAssertTrue(again.replayed)
+
+        let bobMe = try await bob.me()
+        XCTAssertEqual(bobMe.coins.owned, 525)
+        XCTAssertEqual(bobMe.holdings.first { $0.market == "mug_v1" }?.owned, 2)
+        XCTAssertNil(bobMe.holdings.first { $0.market == "cat_v1" })
+        let feed = try await alice.activity()
+        XCTAssertTrue(feed.contains { $0.kind == .swap && $0.with == "offer_b_\(run)" })
+
+        // declined and canceled offers can't be accepted later
+        let second = try await alice.sendOffer(to: "offer_b_\(run)", give: Stake(coins: 1), want: Stake(), key: "offer2-\(run)")
+        _ = try await alice.cancelOffer(second.value.id)
+        do {
+            _ = try await bob.acceptOffer(second.value.id)
+            XCTFail("canceled offers stay canceled")
+        } catch let e as APIError {
+            XCTAssertEqual(e, .rejected(status: 409, code: "OFFER_NOT_OPEN"))
+        }
+
+        // anyone can look at alice's binder before offering
+        let binder = try await bob.player("offer_a_\(run)")
+        XCTAssertEqual(binder.count(of: "cat"), 1)
+        XCTAssertEqual(binder.count(of: "mug"), 0)
+
+        // set bonus: alice now owns one cat; kitchen needs all six
+        let sets = try await alice.sets()
+        XCTAssertEqual(Set(sets.map(\.id)), Set(catalog.sets.map(\.id)))
+        XCTAssertEqual(sets.first { $0.id == "animals" }?.owned, 1)
+        do {
+            _ = try await alice.claimSet("kitchen")
+            XCTFail("incomplete set can't pay")
+        } catch let e as APIError {
+            XCTAssertEqual(e, .rejected(status: 409, code: "SET_INCOMPLETE"))
+        }
+
+        // season: same week number on both sides
+        let season = try await alice.season()
+        XCTAssertEqual(season.current?.number, catalog.arena.season!.number(at: Date()))
+        XCTAssertEqual(season.minFights, catalog.arena.season!.minFights)
+    }
 }

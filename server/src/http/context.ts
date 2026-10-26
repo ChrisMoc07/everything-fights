@@ -5,7 +5,10 @@ import type { CommandResult, RejectCode } from "../engine/index.js";
 import { authenticate } from "../service/auth.js";
 import type { Arena } from "../service/arena.js";
 import type { ClaimLedger } from "../service/claims.js";
+import type { Offers } from "../service/offers.js";
 import type { DailyRewards } from "../service/rewards.js";
+import type { Seasons } from "../service/seasons.js";
+import type { CollectionSets } from "../service/sets.js";
 import type { Exchange } from "../service/exchange.js";
 
 export interface AppOptions {
@@ -20,6 +23,9 @@ export interface AppOptions {
   claims?: ClaimLedger;
   arena?: Arena;
   rewards?: DailyRewards;
+  offers?: Offers;
+  seasons?: Seasons;
+  sets?: CollectionSets;
   /** Injectable clock for tests. */
   now?: () => Date;
   logger?: boolean;

@@ -13,10 +13,18 @@ export interface CatalogType {
   visionLabels: string[];
 }
 
+export interface CatalogSet {
+  id: string;
+  name: string;
+  /** Coins for owning every fighter in the set. */
+  reward?: number;
+}
+
 export interface Catalog {
   version: number;
   gameplayVersion: number;
   types: CatalogType[];
+  sets?: CatalogSet[];
   /** Coins for each day of the weekly login streak. */
   dailyRewards?: number[];
 }

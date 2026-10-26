@@ -57,5 +57,11 @@ public struct Achievement: Sendable, Identifiable, Equatable {
               measure: { s, b in s.arenaBestRating >= (b.catalog.arena.leagues.first { $0.id == "gold" }?.min ?? 1250) ? 1 : 0 }, target: 1),
         .init(id: "arena_champion", title: "Champion", detail: "Reach the Champion league.", symbol: "crown.fill",
               measure: { s, b in s.arenaBestRating >= (b.catalog.arena.leagues.last?.min ?? 1700) ? 1 : 0 }, target: 1),
+        .init(id: "dealmaker", title: "Dealmaker", detail: "Complete a direct trade with another player.", symbol: "arrow.left.arrow.right.circle.fill",
+              measure: { s, _ in s.swaps }, target: 1),
+        .init(id: "mastery_3", title: "Specialist", detail: "Get any fighter to Veteran mastery.", symbol: "star.leadinghalf.filled",
+              measure: { s, _ in s.bestMastery }, target: 3),
+        .init(id: "mastery_max", title: "Grandmaster", detail: "Get any fighter to Master.", symbol: "star.circle.fill",
+              measure: { s, _ in s.bestMastery }, target: Mastery.maxLevel),
     ]
 }

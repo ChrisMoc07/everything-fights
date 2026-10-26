@@ -7,6 +7,8 @@ public enum Reward: Sendable, Equatable {
     case questComplete(Quest)
     case achievement(String)
     case frameUnlocked(CardFrame)
+    /// A fighter type reached a new mastery level.
+    case mastery(FighterType, level: Int)
 }
 
 /// Things the player did that progression cares about.
@@ -17,6 +19,8 @@ public enum GameEvent: Sendable {
     case gauntletFloor(Int)
     /// Arena result. Send `.battle` too, for the fight itself.
     case arena(won: Bool, rating: Int)
+    /// A direct trade with another player went through.
+    case swapped
 }
 
 public struct Progression: Codable, Sendable, Equatable {
@@ -26,8 +30,13 @@ public struct Progression: Codable, Sendable, Equatable {
     public var quests: [Quest] = []
     public var achievements: [String: Date] = [:]
     public var frame: CardFrame = .classic
+    /// Mastery XP by fighter type id.
+    public var mastery: [String: Int] = [:]
 
     public init() {}
+
+    public func masteryXP(_ typeID: String) -> Int { mastery[typeID] ?? 0 }
+    public func masteryLevel(_ typeID: String) -> Int { Mastery.level(forXP: masteryXP(typeID)) }
 
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -37,6 +46,7 @@ public struct Progression: Codable, Sendable, Equatable {
         quests = try c.decodeIfPresent([Quest].self, forKey: .quests) ?? []
         achievements = try c.decodeIfPresent([String: Date].self, forKey: .achievements) ?? [:]
         frame = (try? c.decodeIfPresent(CardFrame.self, forKey: .frame)) ?? .classic
+        mastery = try c.decodeIfPresent([String: Int].self, forKey: .mastery) ?? [:]
     }
 
     public var level: Int { TrainerLevel.level(forXP: xp).level }
@@ -107,6 +117,14 @@ public struct Progression: Codable, Sendable, Equatable {
                 stats.currentWinStreak = 0
                 gained += TrainerLevel.XP.loss
             }
+            // each type in the team gets mastery once, even if it's in there twice
+            for type in Set(team) {
+                let before = masteryLevel(type.id)
+                mastery[type.id, default: 0] += won ? Mastery.winXP : Mastery.lossXP
+                let after = masteryLevel(type.id)
+                if after > before { rewards.append(.mastery(type, level: after)) }
+                stats.bestMastery = max(stats.bestMastery, after)
+            }
             let myCrits = result.events.filter { $0.kind == .damage && $0.crit && $0.side == .left }.count
             for i in quests.indices where !quests[i].done {
                 var bump = 0
@@ -128,6 +146,9 @@ public struct Progression: Codable, Sendable, Equatable {
         case let .arena(won, rating):
             if won { stats.arenaWins += 1; gained += TrainerLevel.XP.arenaWin }
             stats.arenaBestRating = max(stats.arenaBestRating, rating)
+        case .swapped:
+            stats.swaps += 1
+            gained += TrainerLevel.XP.swap
         case let .gauntletFloor(floor):
             stats.gauntletBest = max(stats.gauntletBest, floor)
             gained += TrainerLevel.XP.gauntletFloor

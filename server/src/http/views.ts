@@ -74,5 +74,18 @@ export function eventFor(ev: EngineEvent, me: string, ownerOf: (orderId: string)
       return ev.accountId === me ? { eventId: ev.eventId, type: ev.type, amount: ev.amount } : null;
     case "UnitsIssued":
       return ev.accountId === me ? { eventId: ev.eventId, type: ev.type, market: ev.market, quantity: ev.quantity } : null;
+    case "SwapSettled": {
+      // shown from your side: what you gave and what you got
+      if (ev.accountId !== me && ev.counterpartyId !== me) return null;
+      const accepted = ev.accountId === me;
+      return {
+        eventId: ev.eventId,
+        type: ev.type,
+        swapId: ev.swapId,
+        with: accepted ? ev.counterpartyId : ev.accountId,
+        gave: accepted ? ev.give : ev.get,
+        got: accepted ? ev.get : ev.give,
+      };
+    }
   }
 }

@@ -130,6 +130,13 @@ export class Exchange {
       markets.add(o.market);
       holdings.add(`${o.accountId}\u0000${o.market}`);
     }
+    if (cmd.type === "swap") {
+      accounts.add(cmd.counterpartyId);
+      for (const m of [...Object.keys(cmd.give.units), ...Object.keys(cmd.get.units)]) {
+        markets.add(m);
+        holdings.add(`${cmd.accountId}\u0000${m}`).add(`${cmd.counterpartyId}\u0000${m}`);
+      }
+    }
     for (const t of newTrades) {
       accounts.add(t.buyerId).add(t.sellerId);
       orders.add(t.buyOrderId).add(t.sellOrderId);
@@ -200,8 +207,8 @@ export class Exchange {
     }
     for (const l of newLedger) {
       await tx.query(
-        "INSERT INTO ledger_entries (id, seq, account_id, delta, reason, trade_id, reward_ref) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-        [l.id, l.seq, l.accountId, l.delta, l.reason, l.tradeId, l.rewardRef],
+        "INSERT INTO ledger_entries (id, seq, account_id, delta, reason, trade_id, reward_ref, swap_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        [l.id, l.seq, l.accountId, l.delta, l.reason, l.tradeId, l.rewardRef, l.swapId],
       );
     }
     fault("afterTrades");

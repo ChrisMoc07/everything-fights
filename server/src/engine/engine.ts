@@ -2,6 +2,7 @@ import { OrderBook } from "./book.js";
 import {
   type Account,
   type Accepted,
+  type Bundle,
   type CancelOrder,
   type Command,
   type CommandResult,
@@ -15,6 +16,7 @@ import {
   type Order,
   type PlaceOrder,
   type RejectCode,
+  type Swap,
   type Trade,
   DEFAULT_CONFIG,
   TERMINAL_STATES,
@@ -22,6 +24,7 @@ import {
 
 const MARKET_RE = /^[a-z][a-z0-9_]{0,48}_v[1-9][0-9]{0,4}$/;
 const MAX_KEY_LEN = 128;
+const MAX_BUNDLE_MARKETS = 6;
 
 /** Distributive Omit so each union member keeps its own fields. */
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -52,6 +55,7 @@ export class Engine {
   readonly issued = { coins: 0, units: new Map<string, number>() };
 
   private readonly rewardRefs = new Set<string>();
+  private readonly swapIds = new Set<string>();
   private readonly requestLog = new Map<string, RequestRecord>();
   private nextSeq = 1;
   private nextEventId = 1;
@@ -130,6 +134,8 @@ export class Engine {
         return this.issueCoins(cmd);
       case "issueUnits":
         return this.issueUnits(cmd);
+      case "swap":
+        return this.swap(cmd);
       default:
         return reject("UNKNOWN_COMMAND");
     }
@@ -345,6 +351,71 @@ export class Engine {
     return { ok: true, seq, orderId: order.id, orderState: endState, releasedQty: released };
   }
 
+  // --- swaps
+
+  /** Has this swap already settled? */
+  hasSwap(swapId: string): boolean {
+    return this.swapIds.has(swapId);
+  }
+
+  private swap(cmd: Swap): CommandResult {
+    const other = cmd.counterpartyId;
+    if (typeof cmd.swapId !== "string" || cmd.swapId.length === 0 || cmd.swapId.length > MAX_KEY_LEN) return reject("INVALID_SWAP");
+    if (typeof other !== "string" || other.length === 0 || other === cmd.accountId || other.startsWith("SYSTEM_")) {
+      return reject("INVALID_SWAP");
+    }
+    if (!this.validBundle(cmd.give) || !this.validBundle(cmd.get)) return reject("INVALID_SWAP");
+    if (isEmpty(cmd.give) && isEmpty(cmd.get)) return reject("INVALID_SWAP");
+    if (this.swapIds.has(cmd.swapId)) return reject("DUPLICATE_SWAP");
+
+    const me = this.accounts.get(cmd.accountId);
+    const them = this.accounts.get(other);
+    if (!me || !them) return reject("ACCOUNT_NOT_FOUND");
+    const mine = canCover(me, cmd.give);
+    if (mine) return reject(mine);
+    if (canCover(them, cmd.get)) return reject("COUNTERPARTY_INSUFFICIENT");
+
+    // checked, now move everything. Nothing below can fail.
+    const seq = this.nextSeq++;
+    this.move(me, them, cmd.give);
+    this.move(them, me, cmd.get);
+    const net = cmd.get.coins - cmd.give.coins;
+    if (net !== 0) {
+      this.addLedger(seq, me.id, net, "swap", null, null, cmd.swapId);
+      this.addLedger(seq, them.id, -net, "swap", null, null, cmd.swapId);
+    }
+    this.swapIds.add(cmd.swapId);
+    this.emit({
+      seq,
+      type: "SwapSettled",
+      swapId: cmd.swapId,
+      accountId: me.id,
+      counterpartyId: them.id,
+      give: structuredClone(cmd.give),
+      get: structuredClone(cmd.get),
+    });
+    return { ok: true, seq };
+  }
+
+  private validBundle(b: unknown): b is Bundle {
+    if (!b || typeof b !== "object") return false;
+    const { coins, units } = b as Bundle;
+    if (!isIntIn(coins, 0, this.config.maxIssue)) return false;
+    if (!units || typeof units !== "object" || Array.isArray(units)) return false;
+    const markets = Object.keys(units);
+    if (markets.length > MAX_BUNDLE_MARKETS) return false;
+    return markets.every((m) => isValidMarket(m) && isIntIn(units[m], 1, this.config.maxQuantity));
+  }
+
+  private move(from: Account, to: Account, b: Bundle): void {
+    from.coins.owned -= b.coins;
+    to.coins.owned += b.coins;
+    for (const [m, q] of Object.entries(b.units)) {
+      this.ensureHolding(from, m).owned -= q;
+      this.ensureHolding(to, m).owned += q;
+    }
+  }
+
   // --- internals
 
   private ensureAccount(id: string): Account {
@@ -372,8 +443,9 @@ export class Engine {
     reason: LedgerEntry["reason"],
     tradeId: string | null,
     rewardRef: string | null,
+    swapId: string | null = null,
   ): void {
-    this.ledger.push({ id: this.nextLedgerId++, seq, accountId, delta, reason, tradeId, rewardRef });
+    this.ledger.push({ id: this.nextLedgerId++, seq, accountId, delta, reason, tradeId, rewardRef, swapId });
   }
 
   private emit(e: DistOmit<EngineEvent, "eventId">): void {
@@ -389,6 +461,20 @@ function newAccount(id: string): Account {
 
 function available(h: Holding): number {
   return h.owned - h.reserved;
+}
+
+function isEmpty(b: Bundle): boolean {
+  return b.coins === 0 && Object.keys(b.units).length === 0;
+}
+
+/** Can this account hand over the bundle from what isn't locked in orders? */
+function canCover(a: Account, b: Bundle): "INSUFFICIENT_COINS" | "INSUFFICIENT_UNITS" | null {
+  if (available(a.coins) < b.coins) return "INSUFFICIENT_COINS";
+  for (const [m, q] of Object.entries(b.units)) {
+    const h = a.units.get(m);
+    if (!h || available(h) < q) return "INSUFFICIENT_UNITS";
+  }
+  return null;
 }
 
 function reject(code: RejectCode): CommandResult {

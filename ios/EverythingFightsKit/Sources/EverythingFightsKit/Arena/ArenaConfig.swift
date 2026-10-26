@@ -13,6 +13,7 @@ public struct ArenaConfig: Codable, Sendable, Equatable {
     public let minRating: Int
     public let fightsPerDay: Int
     public let leagues: [League]
+    public let season: SeasonConfig?
 
     public func league(for rating: Int) -> League {
         leagues.last { rating >= $0.min } ?? leagues[0]

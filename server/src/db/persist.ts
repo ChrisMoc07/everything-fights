@@ -95,8 +95,8 @@ export async function persistEngine(engine: Engine, db: Queryable): Promise<void
 
   for (const e of engine.ledger) {
     await db.query(
-      "INSERT INTO ledger_entries (id, seq, account_id, delta, reason, trade_id, reward_ref) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-      [e.id, e.seq, e.accountId, e.delta, e.reason, e.tradeId, e.rewardRef],
+      "INSERT INTO ledger_entries (id, seq, account_id, delta, reason, trade_id, reward_ref, swap_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+      [e.id, e.seq, e.accountId, e.delta, e.reason, e.tradeId, e.rewardRef, e.swapId],
     );
   }
 

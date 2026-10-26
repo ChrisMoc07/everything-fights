@@ -34,6 +34,8 @@ public struct TierInfo: Codable, Sendable, Equatable {
 public struct FighterSet: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     public let name: String
+    /// Coins for owning one of every fighter in the set.
+    public let reward: Int?
 }
 
 public struct BaseStats: Codable, Sendable, Equatable {

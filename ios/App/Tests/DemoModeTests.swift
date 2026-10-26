@@ -36,7 +36,8 @@ final class DemoModeTests: XCTestCase {
         let team = Array(model.ownedTypes.prefix(3))
         let opp = try XCTUnwrap(model.arenaOpponents.first)
         let before = try XCTUnwrap(model.arena)
-        let match = try XCTUnwrap(await model.arenaFight(opponent: opp, team: team))
+        let fought = await model.arenaFight(opponent: opp, team: team)
+        let match = try XCTUnwrap(fought)
         guard case let .arena(fight, verified) = match.kind else { return XCTFail("not an arena match") }
         XCTAssertTrue(verified, "the phone's replay matches")
         XCTAssertEqual(match.team.map(\.id), team.map(\.id))

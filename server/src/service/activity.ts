@@ -1,8 +1,9 @@
 import type { Db } from "../db/db.js";
+import type { Stake } from "./offers.js";
 
 export type ActivityItem =
   | { id: string; at: string; kind: "trade"; side: "buy" | "sell"; market: string; price: number; quantity: number }
-  | { id: string; at: string; kind: "reward"; source: "starter" | "daily" | "scan" | "other"; coins?: number; market?: string; units?: number }
+  | { id: string; at: string; kind: "reward"; source: Source; coins?: number; market?: string; units?: number }
   | {
       id: string;
       at: string;
@@ -12,13 +13,16 @@ export type ActivityItem =
       result: "win" | "loss" | "draw";
       delta: number;
       battleId: number;
-    };
+    }
+  | { id: string; at: string; kind: "swap"; with: string; gave: Stake; got: Stake; offerId: number };
 
 const iso = (d: unknown) => new Date(d as string).toISOString();
 
-function source(ref: string): "starter" | "daily" | "scan" | "other" {
+type Source = "starter" | "daily" | "scan" | "season" | "set" | "other";
+
+function source(ref: string): Source {
   const head = ref.split(":")[0];
-  return head === "starter" || head === "daily" || head === "scan" ? head : "other";
+  return head === "starter" || head === "daily" || head === "scan" || head === "season" || head === "set" ? head : "other";
 }
 
 /** One player's history across the exchange, rewards and the arena, newest first. */
@@ -46,6 +50,12 @@ export async function activity(db: Db, player: string, limit: number): Promise<A
   }>(
     `SELECT id, attacker, defender, winner, attacker_before, attacker_after, defender_before, defender_after, created_at
        FROM arena_battles WHERE attacker = $1 OR defender = $1 ORDER BY id DESC LIMIT $2`,
+    [player, limit],
+  );
+
+  const swaps = await db.query<{ id: number; from_player: string; to_player: string; give: Stake; want: Stake; resolved_at: unknown }>(
+    `SELECT id, from_player, to_player, give, want, resolved_at FROM trade_offers
+      WHERE status = 'accepted' AND (from_player = $1 OR to_player = $1) ORDER BY resolved_at DESC LIMIT $2`,
     [player, limit],
   );
 
@@ -78,6 +88,18 @@ export async function activity(db: Db, player: string, limit: number): Promise<A
         result: won as "win" | "loss" | "draw",
         delta: mine ? f.attacker_after - f.attacker_before : f.defender_after - f.defender_before,
         battleId: Number(f.id),
+      };
+    }),
+    ...swaps.rows.map((o) => {
+      const sent = o.from_player === player;
+      return {
+        id: `swap:${o.id}`,
+        at: iso(o.resolved_at),
+        kind: "swap" as const,
+        with: sent ? o.to_player : o.from_player,
+        gave: sent ? o.give : o.want,
+        got: sent ? o.want : o.give,
+        offerId: Number(o.id),
       };
     }),
   ];

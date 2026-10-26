@@ -37,23 +37,28 @@
   "sets": [
     {
       "id": "kitchen",
-      "name": "Kitchen"
+      "name": "Kitchen",
+      "reward": 150
     },
     {
       "id": "desk",
-      "name": "Desk"
+      "name": "Desk",
+      "reward": 200
     },
     {
       "id": "outdoors",
-      "name": "Outdoors"
+      "name": "Outdoors",
+      "reward": 400
     },
     {
       "id": "animals",
-      "name": "Animals"
+      "name": "Animals",
+      "reward": 250
     },
     {
       "id": "street",
-      "name": "Street"
+      "name": "Street",
+      "reward": 200
     }
   ],
   "archetypes": {
@@ -145,7 +150,20 @@
         "min": 1700,
         "color": "#FF5E8A"
       }
-    ]
+    ],
+    "season": {
+      "epoch": "2026-01-05T00:00:00Z",
+      "days": 7,
+      "minFights": 3,
+      "rewards": {
+        "bronze": 40,
+        "silver": 80,
+        "gold": 150,
+        "platinum": 250,
+        "diamond": 400,
+        "champion": 700
+      }
+    }
   },
   "dailyRewards": [
     20,

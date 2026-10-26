@@ -53,7 +53,7 @@ export interface Trade {
   fee: number;
 }
 
-export type LedgerReason = "issuance" | "trade_buyer" | "trade_seller" | "trade_fee";
+export type LedgerReason = "issuance" | "trade_buyer" | "trade_seller" | "trade_fee" | "swap";
 
 export interface LedgerEntry {
   id: number;
@@ -63,6 +63,7 @@ export interface LedgerEntry {
   reason: LedgerReason;
   tradeId: string | null;
   rewardRef: string | null;
+  swapId: string | null;
 }
 
 export type EngineEvent =
@@ -71,7 +72,8 @@ export type EngineEvent =
   | { eventId: number; seq: number; type: "OrderCanceled"; orderId: string; releasedQty: number }
   | { eventId: number; seq: number; type: "OrderExpired"; orderId: string; releasedQty: number }
   | { eventId: number; seq: number; type: "CoinsIssued"; accountId: string; amount: number; rewardRef: string }
-  | { eventId: number; seq: number; type: "UnitsIssued"; accountId: string; market: string; quantity: number; rewardRef: string };
+  | { eventId: number; seq: number; type: "UnitsIssued"; accountId: string; market: string; quantity: number; rewardRef: string }
+  | { eventId: number; seq: number; type: "SwapSettled"; swapId: string; accountId: string; counterpartyId: string; give: Bundle; get: Bundle };
 
 // ---------- Commands ----------
 
@@ -111,7 +113,26 @@ export interface IssueUnits extends Base {
   rewardRef: string;
 }
 
-export type Command = PlaceOrder | CancelOrder | ExpireOrder | IssueCoins | IssueUnits;
+/** Coins plus units by market. Used by swaps. */
+export interface Bundle {
+  coins: number;
+  units: Record<string, number>;
+}
+
+/**
+ * A direct trade between two players, settled all at once. `accountId` is the player
+ * accepting; they hand over `give` and receive `get` from `counterpartyId`.
+ * Server-only: built after an offer is accepted, never straight from a client.
+ */
+export interface Swap extends Base {
+  type: "swap";
+  swapId: string;
+  counterpartyId: string;
+  give: Bundle;
+  get: Bundle;
+}
+
+export type Command = PlaceOrder | CancelOrder | ExpireOrder | IssueCoins | IssueUnits | Swap;
 
 // ---------- Results ----------
 
@@ -132,6 +153,9 @@ export type RejectCode =
   | "SELF_TRADE"
   | "ORDER_NOT_FOUND"
   | "ORDER_NOT_OPEN"
+  | "INVALID_SWAP"
+  | "DUPLICATE_SWAP"
+  | "COUNTERPARTY_INSUFFICIENT"
   | "UNKNOWN_COMMAND";
 
 export interface Rejected {

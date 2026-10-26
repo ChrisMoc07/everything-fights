@@ -17,6 +17,10 @@ public struct PlayerStats: Codable, Sendable, Equatable {
     public var lastScanDay: Int?
     public var arenaWins = 0
     public var arenaBestRating = 0
+    /// Highest mastery level any one fighter type has reached.
+    public var bestMastery = 0
+    /// Direct trades you've completed.
+    public var swaps = 0
 
     public init() {}
 
@@ -36,6 +40,8 @@ public struct PlayerStats: Codable, Sendable, Equatable {
         lastScanDay = try c.decodeIfPresent(Int.self, forKey: .lastScanDay)
         arenaWins = try c.decodeIfPresent(Int.self, forKey: .arenaWins) ?? 0
         arenaBestRating = try c.decodeIfPresent(Int.self, forKey: .arenaBestRating) ?? 0
+        bestMastery = try c.decodeIfPresent(Int.self, forKey: .bestMastery) ?? 0
+        swaps = try c.decodeIfPresent(Int.self, forKey: .swaps) ?? 0
     }
 
     /// The streak as it stands today: a missed day breaks it even before the next scan.

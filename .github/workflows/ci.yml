@@ -130,6 +130,7 @@ jobs:
           shot 10-market-chart 7 -tab 3 -marketDetail cactus
           shot 11-you 6 -tab 4
           shot 12-inbox 7 -tab 0 -inbox YES
+          shot 13-trades 7 -tab 3 -trades YES
           ls -la screenshots
       - name: Upload screenshots
         if: always()

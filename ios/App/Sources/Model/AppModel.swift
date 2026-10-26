@@ -36,6 +36,10 @@ final class AppModel {
     var arenaOpponents: [ArenaOpponent] = []
     var arenaBoard: ArenaLeaderboard?
     var arenaError: String?
+    var season: SeasonStatus?
+    var offers = OfferInbox()
+    var offerError: String?
+    var setBonuses: [SetBonus] = []
 
     // celebrations waiting to show
     var toasts: [Toast] = []
@@ -84,6 +88,9 @@ final class AppModel {
         arena = DemoData.arenaProfile(catalog: catalog)
         arenaOpponents = DemoData.opponents(catalog: catalog)
         arenaBoard = DemoData.arenaLeaderboard(catalog: catalog)
+        season = DemoData.season(catalog: catalog)
+        offers = DemoData.offers()
+        setBonuses = DemoData.setBonuses(catalog: catalog, state: state)
         lastSyncMessage = "Demo mode: nothing is sent anywhere."
     }
 

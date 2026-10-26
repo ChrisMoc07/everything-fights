@@ -25,6 +25,9 @@ extension AppModel {
         daily = nil
         activity = []
         arena = nil
+        season = nil
+        offers = OfferInbox()
+        setBonuses = []
     }
 
     /// Sends whatever's queued, then pulls fresh balances.
@@ -53,5 +56,7 @@ extension AppModel {
         await refreshMarketList()
         await refreshDaily()
         await refreshActivity()
+        await refreshOffers()
+        await refreshSetBonuses()
     }
 }

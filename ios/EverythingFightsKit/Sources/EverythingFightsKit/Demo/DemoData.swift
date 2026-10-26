@@ -51,6 +51,7 @@ public enum DemoData {
         let book = CollectionBook(catalog: catalog, cards: s.cards, ownedUnits: s.ownedUnits)
         for a in Achievement.all where a.isMet(p.stats, book) { p.achievements[a.id] = now.addingTimeInterval(-86_400) }
         p.selectFrame(.aurora)
+        p.mastery = ["cactus": 44, "parrot": 23, "toaster": 12, "cat": 6, "mug": 3]
         s.progress = p
         s.lastSync = now
         return s
@@ -222,6 +223,7 @@ public enum DemoData {
         let v = catalog.gameplayVersion
         return [
             ActivityItem(id: "a1", at: ago(4), kind: .arena, role: "defense", opponent: "pixel_paws", result: "win", delta: 14, battleId: 77001),
+            ActivityItem(id: "s1", at: ago(20), kind: .swap, with: "mugshot", gave: Stake(fighters: ["mug": 1]), got: Stake(coins: 15)),
             ActivityItem(id: "t1", at: ago(31), kind: .trade, side: "sell", market: "toaster_v\(v)", price: 18, quantity: 1),
             ActivityItem(id: "r1", at: ago(95), kind: .reward, market: "parrot_v\(v)", source: "scan", units: 1),
             ActivityItem(id: "a2", at: ago(140), kind: .arena, role: "attack", opponent: "cone_zone", result: "loss", delta: -17, battleId: 77002),

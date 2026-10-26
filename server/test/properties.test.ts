@@ -13,6 +13,7 @@ type Step =
   | { kind: "cancel"; acct: number; pick: number }
   | { kind: "expire"; pick: number }
   | { kind: "retry"; back: number }
+  | { kind: "swap"; acct: number; other: number; giveCoins: number; getQty: number; market: number }
   | { kind: "garbage"; acct: number; price: number; qty: number };
 
 const step: fc.Arbitrary<Step> = fc.oneof(
@@ -32,6 +33,17 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   { weight: 3, arbitrary: fc.record({ kind: fc.constant("cancel" as const), acct: fc.nat(3), pick: fc.nat(50) }) },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant("expire" as const), pick: fc.nat(50) }) },
   { weight: 2, arbitrary: fc.record({ kind: fc.constant("retry" as const), back: fc.nat(10) }) },
+  {
+    weight: 2,
+    arbitrary: fc.record({
+      kind: fc.constant("swap" as const),
+      acct: fc.nat(3),
+      other: fc.nat(3),
+      giveCoins: fc.integer({ min: 0, max: 200 }),
+      getQty: fc.integer({ min: 0, max: 4 }),
+      market: fc.nat(1),
+    }),
+  },
   {
     weight: 1,
     arbitrary: fc.record({
@@ -71,6 +83,17 @@ function toCommand(e: Engine, s: Step, i: number, sent: Command[]): Command | nu
       const o = e.orders.get(orderIds[s.pick % orderIds.length]!)!;
       return { type: "expireOrder", accountId: o.accountId, requestKey: k, orderId: o.id };
     }
+    case "swap":
+      // coins for units; often short on one side, sometimes with yourself
+      return {
+        type: "swap",
+        accountId: ACCOUNTS[s.acct]!,
+        requestKey: k,
+        swapId: k,
+        counterpartyId: ACCOUNTS[s.other]!,
+        give: { coins: s.giveCoins, units: {} },
+        get: { coins: 0, units: s.getQty ? { [MARKETS[s.market]!]: s.getQty } : {} },
+      };
     case "retry":
       // resend an earlier command verbatim (lost-response retry)
       return sent.length ? sent[Math.max(0, sent.length - 1 - s.back)]! : null;

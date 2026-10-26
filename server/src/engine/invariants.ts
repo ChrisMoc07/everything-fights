@@ -95,12 +95,15 @@ export function checkInvariants(engine: Engine): string[] {
 
   // 7. ledger: each trade balances to zero, and ledger total matches issuance
   const perTrade = new Map<string, number>();
+  const perSwap = new Map<string, number>();
   let ledgerTotal = 0;
   for (const e of engine.ledger) {
     ledgerTotal += e.delta;
     if (e.tradeId) perTrade.set(e.tradeId, (perTrade.get(e.tradeId) ?? 0) + e.delta);
+    if (e.swapId) perSwap.set(e.swapId, (perSwap.get(e.swapId) ?? 0) + e.delta);
   }
   for (const [t, sum] of perTrade) if (sum !== 0) v.push(`trade ${t} ledger sums to ${sum}`);
+  for (const [t, sum] of perSwap) if (sum !== 0) v.push(`swap ${t} ledger sums to ${sum}`);
   if (ledgerTotal !== engine.issued.coins) v.push(`ledger total ${ledgerTotal} != issued ${engine.issued.coins}`);
 
   // ledger replays to the same balances

@@ -52,6 +52,16 @@ struct FighterDetailView: View {
 
                 matchups
 
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle(text: "Mastery", trailing: "\(model.progress.masteryXP(type.id)) XP")
+                    MasteryBadge(xp: model.progress.masteryXP(type.id), color: Theme.elementColor(type.element))
+                    Text("Fight with \(type.name) to earn stars. Wins count \(Mastery.winXP)×. Stars are for show, never stats.")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .padding(16)
+                .glassCard(cornerRadius: 22, tint: Theme.elementColor(type.element))
+
                 if cards.count > 1 {
                     SectionTitle(text: "Your \(type.name) cards", trailing: "\(cards.count)")
                     ScrollView(.horizontal) {

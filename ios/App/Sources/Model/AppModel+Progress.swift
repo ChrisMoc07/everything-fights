@@ -34,6 +34,10 @@ extension AppModel {
                 SoundPlayer.shared.play(.questDone)
             case let .frameUnlocked(f):
                 toast("New card frame", f.displayName, symbol: "rectangle.portrait.on.rectangle.portrait.angled.fill", color: Color(hex: "#8A5CF6"))
+            case let .mastery(type, level):
+                toast("\(type.name): \(Mastery.title(level))", "Mastery \(String(repeating: "★", count: level))",
+                      symbol: "star.circle.fill", color: Theme.elementColor(type.element))
+                SoundPlayer.shared.play(.questDone)
             }
         }
     }

@@ -48,4 +48,31 @@ final class DemoDataTests: XCTestCase {
         XCTAssertTrue(DemoData.opponents(catalog: catalog).allSatisfy { $0.team.allSatisfy { catalog.type($0) != nil } })
         XCTAssertEqual(DemoData.arenaLeaderboard(catalog: catalog).players.map(\.rating), DemoData.arenaLeaderboard(catalog: catalog).players.map(\.rating).sorted(by: >))
     }
+
+    func testDemoTradesSetsAndSeasonMakeSense() {
+        let state = DemoData.state(catalog: catalog)
+        let box = DemoData.offers()
+        let ids = (box.incoming + box.outgoing).flatMap { Array($0.give.fighters.keys) + Array($0.want.fighters.keys) }
+        XCTAssertTrue(ids.allSatisfy { catalog.type($0) != nil }, "every fighter in a demo offer exists")
+        XCTAssertTrue(box.incoming.allSatisfy { $0.to == DemoData.playerID })
+        XCTAssertTrue(box.outgoing.allSatisfy { $0.from == DemoData.playerID })
+        XCTAssertFalse(box.waiting.isEmpty, "something to accept on screen")
+        // what you're asked for in an open offer, you actually own
+        for o in box.waiting { for (id, n) in o.want.fighters { XCTAssertGreaterThanOrEqual(state.ownedUnits[id] ?? 0, n, id) } }
+
+        let sets = DemoData.setBonuses(catalog: catalog, state: state)
+        XCTAssertEqual(sets.count, catalog.sets.count)
+        XCTAssertTrue(sets.contains { $0.claimable }, "one set ready to claim")
+        XCTAssertTrue(sets.contains { !$0.complete })
+        let claimed = sets.first { $0.claimable }!.markedClaimed()
+        XCTAssertFalse(claimed.claimable)
+
+        let season = DemoData.season(catalog: catalog)!
+        XCTAssertTrue(season.last!.claimable)
+        XCTAssertEqual(season.fightsToQualify, 0)
+        XCTAssertFalse(season.withLast(season.last!.markedClaimed()).last!.claimable)
+
+        let accepted = box.waiting[0].with(status: .accepted)
+        XCTAssertEqual(box.replacing(accepted).waiting.count, box.waiting.count - 1)
+    }
 }

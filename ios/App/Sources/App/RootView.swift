@@ -18,6 +18,7 @@ struct RootView: View {
                 .tag(2)
             MarketView()
                 .tabItem { Label("Market", systemImage: "chart.line.uptrend.xyaxis") }
+                .badge(model.offers.waiting.count)
                 .tag(3)
             ProfileView()
                 .tabItem { Label("You", systemImage: "person.crop.circle.fill") }

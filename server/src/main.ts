@@ -3,6 +3,9 @@ import { migrate, openDb } from "./db/db.js";
 import { buildApp } from "./http/app.js";
 import { Arena } from "./service/arena.js";
 import { ClaimLedger } from "./service/claims.js";
+import { Offers } from "./service/offers.js";
+import { Seasons } from "./service/seasons.js";
+import { CollectionSets } from "./service/sets.js";
 import { DailyRewards } from "./service/rewards.js";
 import { Exchange } from "./service/exchange.js";
 
@@ -30,7 +33,14 @@ await claims.load(db);
 const arena = new Arena(db, catalog, (player, market) => exchange.state.holding(player, market).owned);
 const rewards = new DailyRewards(exchange, catalog.dailyRewards ?? [20, 25, 30, 40, 50, 60, 150]);
 await rewards.load(db);
-const app = buildApp({ db, exchange, devLogin: env.DEV_LOGIN === "1", adminKey, catalog, claims, arena, rewards, logger: true });
+const offers = new Offers(db, exchange, catalog);
+const seasons = arena.config.season
+  ? new Seasons(db, exchange, arena.config.season, arena.config.leagues, arena.config.startRating)
+  : undefined;
+const sets = new CollectionSets(db, exchange, catalog);
+const app = buildApp({
+  db, exchange, devLogin: env.DEV_LOGIN === "1", adminKey, catalog, claims, arena, rewards, offers, seasons, sets, logger: true,
+});
 
 const host = env.HOST ?? "127.0.0.1";
 await app.listen({ port, host });

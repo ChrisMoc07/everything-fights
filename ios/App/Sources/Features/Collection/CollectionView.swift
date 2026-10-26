@@ -36,6 +36,7 @@ struct CollectionView: View {
                                     .buttonStyle(PressableStyle())
                                 }
                             }
+                            if let bonus = model.setBonus(p.set.id) { SetBonusRow(bonus: bonus) }
                         }
                         .padding(16)
                         .glassCard(cornerRadius: 24)
@@ -49,6 +50,8 @@ struct CollectionView: View {
             .background(AuroraBackground(intensity: 0.22))
             .navigationTitle("Collection")
             .navigationDestination(for: FighterType.self) { FighterDetailView(type: $0) }
+            .refreshable { await model.refreshSetBonuses() }
+            .task { await model.refreshSetBonuses() }
         }
         .onAppear {
             if path.isEmpty, let t = (model.route.detail ?? model.route.inspect).flatMap({ model.catalog.type($0) }) { path = [t] }

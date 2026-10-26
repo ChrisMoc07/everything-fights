@@ -4,7 +4,7 @@ Two parts:
 
 | Folder | What it is | Where it builds |
 | --- | --- | --- |
-| `EverythingFightsKit/` | All game logic: catalog, scan recognition mapping, fighters, battles, battle effects timing, design system, progression (XP, quests, achievements, streaks, Gauntlet), flavor text + safety checks, collection book, API client, offline sync | Anywhere Swift runs (macOS, Linux, Windows). `swift test` runs 104 tests. |
+| `EverythingFightsKit/` | All game logic: catalog, scan recognition mapping, fighters, battles, battle effects timing, design system, progression (XP, quests, achievements, streaks, Gauntlet), flavor text + safety checks, collection book, API client, offline sync | Anywhere Swift runs (macOS, Linux, Windows). `swift test` runs 124 tests. |
 | `App/` | The SwiftUI app: camera, Apple Vision, on-device language model, screens | Xcode on a Mac |
 
 ## Run the app on your iPhone (on a Mac)
@@ -52,7 +52,7 @@ Scans work offline; claims and trades wait and send when the server is reachable
   biggest hit, crits).
 - **The Gauntlet:** climb floors against bigger rival teams; from floor 5 the lead rival counters
   your lead's element; one loss ends the run.
-- **Progress:** trainer XP and levels, 3 daily quests (the same for everyone), 16 achievements,
+- **Progress:** trainer XP and levels, 3 daily quests (the same for everyone), 22 achievements,
   a daily scan streak and card frames unlocked by level (looks only, never power).
 - **Market:** every fighter with price, 24h change and sparkline; top movers; price charts
   (4H to 30D) you can scrub; order book depth; buy/sell, cancel; offline orders become drafts.
@@ -63,13 +63,23 @@ Scans work offline; claims and trades wait and send when the server is reachable
 
 ## Newest
 
+- **Trades:** the ⇄ button on the Market tab. Offer coins and fighters for another player's,
+  with a meter that shows whether the deal is fair at market prices. Accepting swaps both sides
+  at once on the server. Tap anyone on the Arena ladder (or long-press an opponent) to see their
+  binder: what they own, and what's new to you. The "ask for" picker lists their fighters first.
+- **Arena seasons:** a new season every Monday. Play 3 fights to qualify; when it ends, collect
+  coins for the league you finished in (40 in Bronze up to 700 in Champion).
+- **Set bonuses:** own one of every fighter in a set and claim its bonus right on the Collection page.
+- **Mastery:** every fight with a type earns it mastery XP: Rookie to Master, shown as stars on its
+  page. Looks only, never stats.
+
+## Before that
+
 - **Daily reward:** a 7-day calendar on the home screen. Coins climb with your streak; day 7 pays 150.
 - **Inbox:** the bell on the home screen. Trades that filled, rewards, and every Arena fight,
   including people who attacked your defense while you were away. Tap a fight to watch it.
 - **Watchlist and price alerts:** star any fighter, set "tell me above/below X". Alerts pop
   as toasts when prices refresh.
-
-## Before that
 
 - **Arena:** fight other players' defense teams. The server runs each battle and keeps Elo
   ratings across six leagues (Bronze to Champion); your phone replays the fight from the server's
@@ -87,9 +97,9 @@ Scans work offline; claims and trades wait and send when the server is reachable
 
 ## Tests
 
-- `EverythingFightsKit`: `swift test` (104 tests; four also run end-to-end against a real server
+- `EverythingFightsKit`: `swift test` (124 tests; five also run end-to-end against a real server
   when `EF_SERVER_URL` is set, including an Arena fight run by the server and replayed here to the
-  identical event fingerprint). Includes design-rule tests: text contrast, distinct rarity colors,
+  identical event fingerprint, and a trade offer accepted and swapped on the server). Includes design-rule tests: text contrast, distinct rarity colors,
   ceremony scaling with rarity, haptic rate limits.
 - `App`: `xcodebuild test` (or ⌘U in Xcode), including a check of the catalog's labels against
   the real Apple Vision taxonomy on the device's OS.

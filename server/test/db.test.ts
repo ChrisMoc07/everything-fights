@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import fc from "fast-check";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { migrate, pgliteDb } from "../src/db/db.js";
 import { RECON_VIEWS, persistEngine } from "../src/db/persist.js";
 import { type Command, Engine } from "../src/engine/index.js";
 
-const MIGRATION = readFileSync(new URL("../migrations/001_init.sql", import.meta.url), "utf8");
 const TABLES =
   "outbox, request_log, ledger_entries, issuance_events, trades, orders, inventory, markets, coin_balances, accounts";
 
@@ -13,7 +12,7 @@ let db: PGlite;
 
 beforeAll(async () => {
   db = new PGlite();
-  await db.exec(MIGRATION);
+  await migrate(pgliteDb(db));
 });
 
 afterAll(async () => {
@@ -158,9 +157,10 @@ const stepArb = fc.oneof(
   fc.record({ k: fc.constant(2), acct: fc.nat(2), m: fc.nat(2), buy: fc.boolean(), p: fc.integer({ min: 1, max: 15 }), n: fc.integer({ min: 1, max: 5 }) }),
   fc.record({ k: fc.constant(2), acct: fc.nat(2), m: fc.nat(2), buy: fc.boolean(), p: fc.integer({ min: 1, max: 15 }), n: fc.integer({ min: 1, max: 5 }) }),
   fc.record({ k: fc.constant(3), pick: fc.nat(40) }),
+  fc.record({ k: fc.constant(4), acct: fc.nat(2), other: fc.nat(2), m: fc.nat(2), n: fc.integer({ min: 0, max: 3 }), p: fc.integer({ min: 0, max: 150 }) }),
 );
 
-type DbStep = { k: number; acct?: number; n?: number; m?: number; buy?: boolean; p?: number; pick?: number };
+type DbStep = { k: number; acct?: number; other?: number; n?: number; m?: number; buy?: boolean; p?: number; pick?: number };
 
 function buildEngine(steps: DbStep[], feeBps: number): Engine {
   const e = new Engine({ feeBps });
@@ -187,6 +187,16 @@ function buildEngine(steps: DbStep[], feeBps: number): Engine {
         cmd = { type: "cancelOrder", accountId: o.accountId, requestKey: rk, orderId: o.id };
       }
     }
+    else if (s.k === 4 && "other" in s)
+      cmd = {
+        type: "swap",
+        accountId: ACCOUNTS[s.acct!]!,
+        requestKey: rk,
+        swapId: rk,
+        counterpartyId: ACCOUNTS[s.other!]!,
+        give: { coins: s.p!, units: {} },
+        get: { coins: 0, units: s.n ? { [MARKETS[s.m!]!]: s.n } : {} },
+      };
     if (cmd) e.execute(cmd);
   });
   return e;

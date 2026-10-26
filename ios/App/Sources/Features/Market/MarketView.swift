@@ -6,6 +6,7 @@ struct MarketView: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
     @State private var path: [FighterType] = []
+    @State private var showTrades = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -74,7 +75,30 @@ struct MarketView: View {
                 if path.isEmpty, let t = model.route.marketDetail.flatMap({ model.catalog.type($0) }) { path = [t] }
             }
             .refreshable { await model.refreshAll() }
-            .task { await model.refreshMarketList() }
+            .task {
+                await model.refreshMarketList()
+                await model.refreshOffers()
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showTrades = true } label: {
+                        Image(systemName: "arrow.left.arrow.right.circle.fill")
+                            .overlay(alignment: .topTrailing) {
+                                if !model.offers.waiting.isEmpty {
+                                    Text("\(model.offers.waiting.count)")
+                                        .font(.system(size: 10, weight: .black))
+                                        .foregroundStyle(.white)
+                                        .padding(4)
+                                        .background(Theme.negative, in: Circle())
+                                        .offset(x: 8, y: -8)
+                                }
+                            }
+                    }
+                    .accessibilityLabel("Trades, \(model.offers.waiting.count) waiting")
+                }
+            }
+            .sheet(isPresented: $showTrades) { TradesView() }
+            .onAppear { if model.route.trades { showTrades = true } }
         }
     }
 
